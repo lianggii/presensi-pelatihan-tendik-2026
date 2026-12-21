@@ -597,6 +597,35 @@
     </div>
   </div>
 
+  <!-- Modal Edit Nama SK/SM -->
+  <div id="editNamaModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 card-shadow">
+      <h3 class="text-lg font-bold text-navy">Edit Nama SK/SM</h3>
+      <p class="text-sm text-slate-600 mt-1">Perbaiki nama SK/SM pada laporan ini.</p>
+      <form onsubmit="confirmEditNama(event)" class="mt-4 space-y-3">
+        <div>
+          <label for="editNamaInput" class="block text-xs font-semibold text-navy mb-1">Nama SK / SM</label>
+          <input
+            type="text"
+            id="editNamaInput"
+            required
+            maxlength="200"
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal focus:border-teal transition"
+          />
+          <p id="editNamaError" class="text-xs text-rose-600 font-medium min-h-[16px] mt-1"></p>
+        </div>
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" onclick="closeEditNamaModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-600 hover:bg-slate-100">
+            Batal
+          </button>
+          <button type="submit" id="confirmEditNamaBtn" class="px-4 py-2 rounded-xl bg-navy text-white text-sm font-bold hover:bg-navy/90">
+            Simpan
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Modal Konfirmasi Hapus Satu Baris -->
   <div id="deleteOneModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full p-6 card-shadow">
@@ -1214,6 +1243,13 @@
           <td class="px-4 py-3 font-sig text-lg text-navy whitespace-nowrap">${escapeHtml(r.signature)}</td>
           <td class="px-4 py-3 text-center whitespace-nowrap">
             <button
+              onclick="openEditNamaModal('${r.id}')"
+              title="Edit nama SK/SM"
+              class="px-2.5 py-1.5 rounded-lg border border-navy/20 text-navy text-xs font-semibold hover:bg-navy/5 transition mr-1"
+            >
+              Edit
+            </button>
+            <button
               onclick="deleteRecord('${r.id}')"
               title="Hapus baris ini"
               class="px-2.5 py-1.5 rounded-lg border border-rose-200 text-rose-600 text-xs font-semibold hover:bg-rose-50 transition"
@@ -1223,6 +1259,56 @@
           </td>
         </tr>
       `).join('');
+    }
+
+    // Edit Nama SK/SM (admin; didukung policy admin_update)
+    let pendingEditId = null;
+    function openEditNamaModal(id) {
+      if (!isAdmin()) {
+        showToast('Hanya admin yang bisa mengubah data.', 'error');
+        return;
+      }
+      const rec = rekapCache.find((r) => r.id === id);
+      pendingEditId = id;
+      const input = document.getElementById('editNamaInput');
+      input.value = rec ? rec.nama_lembaga : '';
+      document.getElementById('editNamaError').textContent = '';
+      document.getElementById('editNamaModal').classList.remove('hidden');
+      input.focus();
+      input.select();
+    }
+    function closeEditNamaModal() {
+      pendingEditId = null;
+      document.getElementById('editNamaModal').classList.add('hidden');
+    }
+    async function confirmEditNama(event) {
+      event.preventDefault();
+      const id = pendingEditId;
+      if (!id) return;
+      const input = document.getElementById('editNamaInput');
+      const newName = input.value.trim();
+      const errEl = document.getElementById('editNamaError');
+      if (!newName) {
+        errEl.textContent = 'Nama SK/SM tidak boleh kosong.';
+        return;
+      }
+      errEl.textContent = '';
+      const btn = document.getElementById('confirmEditNamaBtn');
+      btn.disabled = true;
+      btn.textContent = 'Menyimpan…';
+      const { error } = await sb
+        .from('presensi')
+        .update({ nama_lembaga: newName })
+        .eq('id', id);
+      btn.disabled = false;
+      btn.textContent = 'Simpan';
+      if (error) {
+        errEl.textContent = 'Gagal menyimpan: ' + (error.message || 'coba lagi.');
+        return;
+      }
+      closeEditNamaModal();
+      showToast('Nama SK/SM diperbarui.', 'success');
+      renderRekap();
     }
 
     // Hapus satu baris (admin; didukung policy admin_delete)

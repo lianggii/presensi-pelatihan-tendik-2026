@@ -2,7 +2,7 @@
 
 Aplikasi presensi online (satu halaman) untuk Pelatihan Tenaga Pendidik 21–22 Desember 2026.
 - **Pengisi (publik)**: membuka halaman, pilih sesi yang terbuka, isi jumlah peserta + tanda tangan, kirim.
-- **Admin**: klik tab **Rekap Presensi** → login username/password → lihat tabel rekap, filter sesi, unduh CSV, hapus data (per baris / semua).
+- **Admin**: klik tab **Rekap Presensi** → login username/password → lihat tabel rekap, filter sesi, unduh CSV, edit nama SK/SM, hapus data (per baris / semua).
 
 URL publik: https://lianggii.github.io/presensi-pelatihan-tendik-2026/
 
@@ -46,19 +46,22 @@ node rekap.mjs --watch    # ulangi tiap 30 detik
 ```
 
 Hasil:
-- `data/presensi.jsonl` — append-only, satu baris JSON per laporan
+- `data/presensi.jsonl` — append-only, satu baris JSON per laporan (baris yang diedit admin bisa muncul >1×; ambil yang terakhir per `id`)
 - `data/rekap.csv` — semua data terbaru, siap dibuka di Excel
 
-## Menghapus data
+## Mengubah data
 
 Harus login admin di halaman (tab **Rekap Presensi**):
 
+- **Edit** di tiap baris tabel → ubah **Nama SK/SM** pada laporan itu.
 - **Hapus** di tiap baris tabel → hapus satu laporan.
 - **Hapus Semua Data** di atas tabel → hapus seluruh laporan (ada konfirmasi).
 
-Keduanya memakai policy RLS `admin_delete` (role `authenticated`), jadi anon tidak bisa menghapus.
+Ketiganya memakai policy RLS role `authenticated` (`admin_update`, `admin_delete`), jadi anon tidak bisa mengubah/menghapus.
 
-Catatan: menghapus di server tidak menghapus salinan lokal di `data/`. Hapus manual bila perlu.
+Catatan: perubahan/hapus di server tidak mengubah salinan lokal di `data/`. Jalankan `node rekap.mjs` lagi —
+baris baru ditambahkan, dan baris yang diubah admin (mis. nama SK/SM diedit) ditambahkan ulang sebagai versi terbaru
+di `data/presensi.jsonl` (pakai baris terakhir per `id` bila membaca JSONL). `data/rekap.csv` selalu ditulis ulang lengkap.
 
 ## Isian form presensi
 
@@ -87,7 +90,7 @@ git add -A && git commit -m "update" && git push
 ## Keamanan
 
 - `SUPABASE_ANON_KEY` di `docs/index.html` memang publik; RLS membatasi anon hanya INSERT.
-- Policy RLS tabel `presensi`: `insert_for_all` (INSERT, anon + authenticated), `admin_read` (SELECT, authenticated), `admin_delete` (DELETE, authenticated).
+- Policy RLS tabel `presensi`: `insert_for_all` (INSERT, anon + authenticated), `admin_read` (SELECT, authenticated), `admin_update` (UPDATE, authenticated), `admin_delete` (DELETE, authenticated).
 - `SUPABASE_SERVICE_KEY` di `.env.local` **rahasia** — jangan pernah commit/dibagikan.
 - Halaman rekap bisa dibuka secara UI oleh siapa pun (akan muncul panel login),
   tapi data hanya keluar dari Supabase setelah login admin berhasil.

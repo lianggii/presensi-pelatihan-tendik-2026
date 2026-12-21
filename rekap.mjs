@@ -62,20 +62,25 @@ async function fetchAll(env) {
   return res.json();
 }
 
-async function readExistingIds() {
-  if (!existsSync(JSONL_PATH)) return new Set();
+async function readExistingRows() {
+  if (!existsSync(JSONL_PATH)) return new Map();
   const text = await readFile(JSONL_PATH, 'utf8');
-  const ids = new Set();
+  const map = new Map();
   for (const line of text.split(/\r?\n/)) {
     if (!line.trim()) continue;
     try {
       const obj = JSON.parse(line);
-      if (obj.id) ids.add(obj.id);
+      if (obj.id) map.set(obj.id, obj);
     } catch {
       /* baris rusak: abaikan */
     }
   }
-  return ids;
+  return map;
+}
+
+// Apakah baris di server berbeda dari salinan JSONL (mis. nama SK/SM diedit admin)?
+function berubah(lama, baru) {
+  return JSON.stringify(lama) !== JSON.stringify(baru);
 }
 
 function csvCell(v) {
@@ -96,12 +101,14 @@ async function tarik() {
   await mkdir(DATA_DIR, { recursive: true });
 
   const rows = await fetchAll(env);
-  const existing = await readExistingIds();
+  const existing = await readExistingRows();
 
-  // Append baris baru ke JSONL (tidak menimpa data lama)
+  // Baris baru -> append. Baris yang diedit admin (mis. nama SK/SM) -> append versi terbaru
+  // (JSONL bersifat append-only; pembaca harus pakai baris terakhir per id).
   const fresh = rows.filter((r) => !existing.has(r.id));
-  if (fresh.length) {
-    const lines = fresh.map((r) => JSON.stringify(r)).join('\n') + '\n';
+  const edited = rows.filter((r) => existing.has(r.id) && berubah(existing.get(r.id), r));
+  if (fresh.length || edited.length) {
+    const lines = [...fresh, ...edited].map((r) => JSON.stringify(r)).join('\n') + '\n';
     await appendFile(JSONL_PATH, lines, 'utf8');
   }
 
@@ -124,7 +131,7 @@ async function tarik() {
 
   // Ringkasan
   console.log(`\n[${new Date().toLocaleString('id-ID', { timeZone: 'Asia/Makassar' })} WITA]`);
-  console.log(`Total laporan : ${rows.length}  (baru: ${fresh.length})`);
+  console.log(`Total laporan : ${rows.length}  (baru: ${fresh.length}, diperbarui: ${edited.length})`);
   console.log(`  -> ${JSONL_PATH}`);
   console.log(`  -> ${CSV_PATH}`);
 

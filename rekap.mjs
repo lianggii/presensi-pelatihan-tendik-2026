@@ -1,0 +1,177 @@
+#!/usr/bin/env node
+// rekap.mjs — tarik data presensi dari Supabase ke folder lokal.
+//
+// Pemakaian:
+//   node rekap.mjs            -> tarik data, tulis data/presensi.jsonl + data/rekap.csv
+//   node rekap.mjs --watch    -> ulangi tiap 30 detik (Ctrl+C untuk berhenti)
+//
+// Butuh file .env.local berisi:
+//   SUPABASE_URL=https://<project>.supabase.co
+//   SUPABASE_SERVICE_KEY=<service_role key>
+//
+// service_role key bersifat RAHASIA (bisa baca & hapus semua data).
+// Jangan pernah commit file .env.local atau membagikan key ini.
+
+import { readFile, appendFile, writeFile, mkdir, access } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const DATA_DIR = join(__dirname, 'data');
+const JSONL_PATH = join(DATA_DIR, 'presensi.jsonl');
+const CSV_PATH = join(DATA_DIR, 'rekap.csv');
+const ENV_PATH = join(__dirname, '.env.local');
+
+async function loadEnv() {
+  if (!existsSync(ENV_PATH)) {
+    throw new Error(
+      `File .env.local tidak ditemukan di ${ENV_PATH}\n` +
+        `Buat file itu berisi SUPABASE_URL dan SUPABASE_SERVICE_KEY.`
+    );
+  }
+  const text = await readFile(ENV_PATH, 'utf8');
+  const env = {};
+  for (const line of text.split(/\r?\n/)) {
+    const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
+    if (!m) continue;
+    let v = m[2].trim();
+    if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) {
+      v = v.slice(1, -1);
+    }
+    env[m[1]] = v;
+  }
+  if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) {
+    throw new Error('.env.local harus berisi SUPABASE_URL dan SUPABASE_SERVICE_KEY.');
+  }
+  return env;
+}
+
+async function fetchAll(env) {
+  const url = `${env.SUPABASE_URL.replace(/\/$/, '')}/rest/v1/presensi?select=*&order=created_at.asc`;
+  const res = await fetch(url, {
+    headers: {
+      apikey: env.SUPABASE_SERVICE_KEY,
+      Authorization: `Bearer ${env.SUPABASE_SERVICE_KEY}`,
+    },
+  });
+  if (!res.ok) {
+    const body = await res.text().catch(() => '');
+    throw new Error(`Supabase ${res.status}: ${body.slice(0, 300)}`);
+  }
+  return res.json();
+}
+
+async function readExistingIds() {
+  if (!existsSync(JSONL_PATH)) return new Set();
+  const text = await readFile(JSONL_PATH, 'utf8');
+  const ids = new Set();
+  for (const line of text.split(/\r?\n/)) {
+    if (!line.trim()) continue;
+    try {
+      const obj = JSON.parse(line);
+      if (obj.id) ids.add(obj.id);
+    } catch {
+      /* baris rusak: abaikan */
+    }
+  }
+  return ids;
+}
+
+function csvCell(v) {
+  const s = v == null ? '' : String(v);
+  return `"${s.replace(/"/g, '""')}"`;
+}
+
+function formatWita(iso) {
+  try {
+    return new Date(iso).toLocaleString('id-ID', { timeZone: 'Asia/Makassar' }) + ' WITA';
+  } catch {
+    return iso;
+  }
+}
+
+async function tarik() {
+  const env = await loadEnv();
+  await mkdir(DATA_DIR, { recursive: true });
+
+  const rows = await fetchAll(env);
+  const existing = await readExistingIds();
+
+  // Append baris baru ke JSONL (tidak menimpa data lama)
+  const fresh = rows.filter((r) => !existing.has(r.id));
+  if (fresh.length) {
+    const lines = fresh.map((r) => JSON.stringify(r)).join('\n') + '\n';
+    await appendFile(JSONL_PATH, lines, 'utf8');
+  }
+
+  // Tulis CSV lengkap (semua data terbaru)
+  const headers = [
+    'Waktu Input', 'Sesi', 'Nama Materi', 'Nama SK/SM', 'Target Peserta',
+    'Hadir', 'Telat', 'Izin', 'Tanpa Keterangan', 'Signature Pengisi',
+  ];
+  const csvRows = rows.map((r) => [
+    csvCell(formatWita(r.created_at)),
+    csvCell(r.session_code),
+    csvCell(r.session_title),
+    csvCell(r.nama_lembaga),
+    r.target, r.hadir, r.telat, r.izin, r.alpa,
+    csvCell(r.signature),
+  ].join(','));
+  const csv = '\uFEFF' + [headers.join(','), ...csvRows].join('\n') + '\n';
+  await writeFile(CSV_PATH, csv, 'utf8');
+
+  // Ringkasan
+  console.log(`\n[${new Date().toLocaleString('id-ID', { timeZone: 'Asia/Makassar' })} WITA]`);
+  console.log(`Total laporan : ${rows.length}  (baru: ${fresh.length})`);
+  console.log(`  -> ${JSONL_PATH}`);
+  console.log(`  -> ${CSV_PATH}`);
+
+  const bySession = {};
+  for (const r of rows) {
+    const k = r.session_code || `Sesi ${r.session_id}`;
+    bySession[k] = bySession[k] || { hadir: 0, telat: 0, izin: 0, alpa: 0, laporan: 0 };
+    bySession[k].hadir += r.hadir;
+    bySession[k].telat += r.telat;
+    bySession[k].izin += r.izin;
+    bySession[k].alpa += r.alpa;
+    bySession[k].laporan += 1;
+  }
+  console.log('\nRekap per sesi:');
+  for (const [k, v] of Object.entries(bySession)) {
+    console.log(`  ${k}: ${v.laporan} laporan | hadir ${v.hadir}, telat ${v.telat}, izin ${v.izin}, alpa ${v.alpa}`);
+  }
+
+  // Tandai duplikat (lembaga sama di sesi sama)
+  const seen = new Map();
+  const dup = [];
+  for (const r of rows) {
+    const key = `${r.session_id}::${String(r.nama_lembaga).trim().toLowerCase()}`;
+    if (seen.has(key)) dup.push(r);
+    else seen.set(key, r);
+  }
+  if (dup.length) {
+    console.log(`\nPerhatian: ${dup.length} laporan ganda (SK/SM sama di sesi sama):`);
+    for (const r of dup) {
+      console.log(`  - ${r.nama_lembaga} (${r.session_code}) @ ${formatWita(r.created_at)}`);
+    }
+  }
+}
+
+async function main() {
+  const watch = process.argv.includes('--watch');
+  if (!watch) {
+    await tarik();
+    return;
+  }
+  console.log('Mode --watch: mengecek data tiap 30 detik. Ctrl+C untuk berhenti.');
+  await tarik();
+  setInterval(() => {
+    tarik().catch((e) => console.error('Gagal menarik:', e.message));
+  }, 30_000);
+}
+
+main().catch((e) => {
+  console.error('ERROR:', e.message);
+  process.exit(1);
+});

@@ -1,0 +1,1194 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Presensi Pelatihan Tenaga Pendidik — 21–22 Desember 2026</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Dancing Script (untuk aksen pratinjau tanda tangan) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Caveat:wght@600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: '#1a2e4c',
+            teal: '#1b9a84',
+            amberAccent: '#e69f24',
+          },
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+            sig: ['Caveat', 'cursive'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Gaya scrollbar halus & transisi */
+    html {
+      scroll-behavior: smooth;
+    }
+    .card-shadow {
+      box-shadow: 0 10px 25px -5px rgba(26, 46, 76, 0.08), 0 4px 10px -2px rgba(26, 46, 76, 0.04);
+    }
+    .active-tab {
+      background-color: #1a2e4c;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(26, 46, 76, 0.25);
+    }
+    /* Animasi notifikasi toast */
+    @keyframes slideInUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-toast {
+      animation: slideInUp 0.25s ease-out forwards;
+    }
+    /* Panel login admin */
+    #adminLoginPanel { display: none; }
+    #adminLoginPanel.show { display: flex; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col">
+
+  <!-- Header Utama -->
+  <header class="bg-navy text-white relative overflow-hidden">
+    <!-- Aksen geometris halus -->
+    <div class="absolute top-0 right-0 w-72 h-72 bg-teal/20 rounded-full blur-3xl -mr-20 -mt-20 pointer-events-none"></div>
+    <div class="absolute bottom-0 left-0 w-56 h-56 bg-amberAccent/15 rounded-full blur-3xl -ml-16 -mb-16 pointer-events-none"></div>
+
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 relative z-10">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-medium tracking-wide text-amberAccent mb-3">
+            <span class="w-2 h-2 rounded-full bg-teal animate-pulse"></span>
+            SISTEM PRESENSI ONLINE SK / SM
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">
+            Presensi Pelatihan Tenaga Pendidik
+          </h1>
+          <p class="text-slate-200 text-sm sm:text-base mt-1">
+            Senin–Selasa, 21–22 Desember 2026 &nbsp;|&nbsp; <span class="text-amberAccent font-semibold">WITA (UTC+8)</span>
+          </p>
+        </div>
+
+        <!-- Widget Jam Real-Time WITA -->
+        <div class="bg-white/10 backdrop-blur-sm border border-white/20 rounded-2xl px-4 py-3 sm:px-5 sm:py-3.5 min-w-[230px]">
+          <div class="text-[11px] uppercase tracking-wider text-slate-300 font-semibold flex items-center justify-between">
+            <span>Waktu Sekarang (WITA)</span>
+          </div>
+          <div id="realtimeClock" class="text-2xl sm:text-3xl font-bold tabular-nums tracking-tight text-white mt-0.5">
+            --:--:--
+          </div>
+          <div id="realtimeDate" class="text-xs text-teal-200 font-medium mt-0.5">
+            Memuat tanggal...
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- Garis aksen bawah -->
+    <div class="h-1.5 w-full bg-gradient-to-r from-teal via-amberAccent to-teal"></div>
+  </header>
+
+  <!-- Navigasi Tab SPA -->
+  <nav class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center gap-2 py-3 overflow-x-auto no-scrollbar">
+        <button
+          id="tab-presensi"
+          onclick="switchTab('presensi')"
+          class="active-tab px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all flex items-center gap-2"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+          </svg>
+          Isi Presensi (6 Sesi)
+        </button>
+
+        <button
+          id="tab-rundown"
+          onclick="switchTab('rundown')"
+          class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 whitespace-nowrap transition-all flex items-center gap-2"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+          Rundown Lengkap
+        </button>
+
+        <button
+          id="tab-rekap"
+          onclick="switchTab('rekap')"
+          class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 whitespace-nowrap transition-all flex items-center gap-2"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+          Rekap Presensi
+          <span id="rekapCountBadge" class="ml-1 px-2 py-0.5 text-xs rounded-full bg-teal/15 text-teal font-bold">🔒</span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Konten Utama -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- Notifikasi Toast (Pengganti alert) -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- ================= VIEW 1: ISI PRESENSI ================= -->
+    <section id="view-presensi" class="space-y-6">
+      <!-- Info Singkat -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 card-shadow flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex items-start gap-3">
+          <div class="p-2.5 rounded-xl bg-teal/10 text-teal shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+          <div>
+            <h2 class="text-sm font-bold text-navy">Petunjuk Pengisian Presensi Lembaga (SK/SM)</h2>
+            <p class="text-xs sm:text-sm text-slate-600 mt-0.5">
+              Pilih sesi yang berstatus <span class="font-semibold text-teal">Terbuka</span> sesuai jam mulai pada rundown. Pengisi wajib mengisi data jumlah peserta serta menuliskan nama lengkap sebagai <strong>signature</strong> sebelum mengirim.
+            </p>
+          </div>
+        </div>
+        <div id="openSessionSummary" class="shrink-0 text-xs font-semibold px-3 py-1.5 rounded-full bg-slate-100 text-navy border border-slate-200 text-center">
+          Memeriksa status sesi...
+        </div>
+      </div>
+
+      <!-- Grid Kartu 6 Sesi -->
+      <div>
+        <h3 class="text-sm font-bold uppercase tracking-wider text-slate-500 mb-3">
+          Pilih Sesi Presensi
+        </h3>
+        <div id="sessionCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <!-- Diisi oleh JavaScript -->
+        </div>
+      </div>
+
+      <!-- Formulir Presensi untuk Sesi Terpilih -->
+      <div id="attendanceFormContainer" class="bg-white rounded-2xl border border-slate-200 card-shadow overflow-hidden">
+        <!-- Header Form -->
+        <div class="bg-navy text-white px-5 py-4 sm:px-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-2">
+              <span id="formSessionBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amberAccent text-navy">SESI 1</span>
+              <span id="formStatusPill" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teal text-white">Terbuka</span>
+            </div>
+            <h3 id="formSessionTitle" class="text-lg font-bold mt-1.5">MATERI 1: Pembukaan & Standar Kompetensi Tenaga Pendidik</h3>
+            <p id="formSessionTime" class="text-xs text-slate-300 mt-0.5">Senin, 21 Desember 2026 • 09.30–12.00 WITA (2 Jam 30 Menit)</p>
+          </div>
+        </div>
+
+        <!-- Peringatan jika Sesi Terkunci -->
+        <div id="lockedBanner" class="hidden bg-amber-50 border-b border-amber-200 px-5 py-4 sm:px-6 flex items-start gap-3">
+          <svg class="w-5 h-5 text-amberAccent shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+          <div>
+            <h4 class="text-sm font-bold text-amber-900">Sesi Presensi Belum Dibuka</h4>
+            <p id="lockedBannerText" class="text-xs sm:text-sm text-amber-800 mt-0.5">
+              Formulir ini akan terbuka otomatis sesuai jam mulai pada rundown.
+            </p>
+          </div>
+        </div>
+
+        <!-- Form Input -->
+        <form id="presensiForm" class="p-5 sm:p-6 space-y-6" onsubmit="handleFormSubmit(event)">
+          <!-- Baris 1: Nama SK/SM & Target Peserta -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+            <div class="md:col-span-2">
+              <label for="namaLembaga" class="block text-sm font-semibold text-navy mb-1.5">
+                Nama SK / SM <span class="text-rose-500">*</span>
+              </label>
+              <input
+                type="text"
+                id="namaLembaga"
+                required
+                placeholder="Contoh: SK Makassar 01 / SM Gowa"
+                class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal focus:border-teal transition disabled:bg-slate-100 disabled:text-slate-400"
+              />
+            </div>
+
+            <div>
+              <label for="targetPeserta" class="block text-sm font-semibold text-navy mb-1.5">
+                Target Peserta <span class="text-rose-500">*</span>
+              </label>
+              <input
+                type="number"
+                id="targetPeserta"
+                min="0"
+                required
+                value="0"
+                oninput="updateValidationIndicator()"
+                class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-navy focus:outline-none focus:ring-2 focus:ring-teal focus:border-teal transition disabled:bg-slate-100 disabled:text-slate-400"
+              />
+            </div>
+          </div>
+
+          <!-- Baris 2: Rincian Kehadiran -->
+          <div>
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+              <label class="text-sm font-semibold text-navy">
+                Rincian Kehadiran Peserta <span class="text-rose-500">*</span>
+              </label>
+              <span class="text-xs text-slate-500">Pastikan total sesuai dengan Target Peserta</span>
+            </div>
+
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+              <!-- Hadir -->
+              <div class="bg-teal/5 border border-teal/20 rounded-xl p-3">
+                <label for="jmlHadir" class="block text-xs font-bold text-teal uppercase tracking-wide mb-1.5">Hadir</label>
+                <input
+                  type="number"
+                  id="jmlHadir"
+                  min="0"
+                  required
+                  value="0"
+                  oninput="updateValidationIndicator()"
+                  class="w-full px-3 py-2 rounded-lg border border-teal/30 bg-white text-base font-bold text-navy focus:outline-none focus:ring-2 focus:ring-teal disabled:bg-slate-100 disabled:text-slate-400"
+                />
+              </div>
+
+              <!-- Telat -->
+              <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-3">
+                <label for="jmlTelat" class="block text-xs font-bold text-amber-700 uppercase tracking-wide mb-1.5">Telat</label>
+                <input
+                  type="number"
+                  id="jmlTelat"
+                  min="0"
+                  required
+                  value="0"
+                  oninput="updateValidationIndicator()"
+                  class="w-full px-3 py-2 rounded-lg border border-amber-300 bg-white text-base font-bold text-navy focus:outline-none focus:ring-2 focus:ring-amberAccent disabled:bg-slate-100 disabled:text-slate-400"
+                />
+              </div>
+
+              <!-- Izin -->
+              <div class="bg-sky-50/70 border border-sky-200 rounded-xl p-3">
+                <label for="jmlIzin" class="block text-xs font-bold text-sky-700 uppercase tracking-wide mb-1.5">Izin</label>
+                <input
+                  type="number"
+                  id="jmlIzin"
+                  min="0"
+                  required
+                  value="0"
+                  oninput="updateValidationIndicator()"
+                  class="w-full px-3 py-2 rounded-lg border border-sky-300 bg-white text-base font-bold text-navy focus:outline-none focus:ring-2 focus:ring-sky-500 disabled:bg-slate-100 disabled:text-slate-400"
+                />
+              </div>
+
+              <!-- Tanpa Keterangan -->
+              <div class="bg-rose-50/70 border border-rose-200 rounded-xl p-3">
+                <label for="jmlAlpa" class="block text-xs font-bold text-rose-700 uppercase tracking-wide mb-1.5">Tanpa Keterangan</label>
+                <input
+                  type="number"
+                  id="jmlAlpa"
+                  min="0"
+                  required
+                  value="0"
+                  oninput="updateValidationIndicator()"
+                  class="w-full px-3 py-2 rounded-lg border border-rose-300 bg-white text-base font-bold text-navy focus:outline-none focus:ring-2 focus:ring-rose-500 disabled:bg-slate-100 disabled:text-slate-400"
+                />
+              </div>
+            </div>
+
+            <!-- Indikator Validasi Otomatis -->
+            <div id="validationBox" class="mt-4 rounded-xl p-3.5 border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 transition-colors bg-slate-50 border-slate-200">
+              <div class="flex items-center gap-2.5">
+                <span id="validationIcon" class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold bg-slate-200 text-slate-600">i</span>
+                <span id="validationText" class="text-xs sm:text-sm font-medium text-slate-700">
+                  Total terdata: <strong>0</strong> dari Target <strong>0</strong> peserta.
+                </span>
+              </div>
+              <span id="validationBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-200 text-slate-700 self-start sm:self-auto">
+                Menunggu Input
+              </span>
+            </div>
+          </div>
+
+          <!-- Baris 3: Kotak Signature Formal -->
+          <div class="bg-slate-50 border-2 border-dashed border-slate-300 rounded-2xl p-4 sm:p-5">
+            <div class="flex items-center gap-2 mb-2">
+              <svg class="w-4 h-4 text-navy" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+              </svg>
+              <label for="signatureName" class="text-sm font-bold text-navy">
+                Tanda Tangan / Nama Lengkap Pengisi Absensi <span class="text-rose-500">*</span>
+              </label>
+            </div>
+            <p class="text-xs text-slate-500 mb-3">
+              Dengan menuliskan nama lengkap di bawah ini, saya menyatakan bahwa data presensi SK/SM pada sesi ini telah diisi dengan benar.
+            </p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+              <input
+                type="text"
+                id="signatureName"
+                required
+                oninput="updateSignaturePreview()"
+                placeholder="Ketik nama lengkap Anda sebagai tanda tangan..."
+                class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-navy focus:border-navy transition disabled:bg-slate-100 disabled:text-slate-400"
+              />
+              <div class="bg-white border border-slate-200 rounded-xl px-4 py-2.5 h-[50px] flex items-center justify-between overflow-hidden">
+                <span class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold shrink-0 mr-2">Signature:</span>
+                <span id="signaturePreview" class="font-sig text-2xl text-navy truncate opacity-40">Tanda tangan di sini</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tombol Aksi -->
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-3 pt-2">
+            <button
+              type="button"
+              onclick="resetFormFields()"
+              class="px-5 py-3 rounded-xl border border-slate-300 text-sm font-semibold text-slate-600 hover:bg-slate-100 transition"
+            >
+              Reset Form
+            </button>
+            <button
+              type="submit"
+              id="submitBtn"
+              disabled
+              class="px-6 py-3 rounded-xl bg-teal text-white text-sm font-bold shadow-md hover:bg-teal/90 transition disabled:bg-slate-300 disabled:text-slate-500 disabled:shadow-none disabled:cursor-not-allowed flex items-center justify-center gap-2"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+              Kirim Presensi Sesi
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ================= VIEW 2: RUNDOWN LENGKAP ================= -->
+    <section id="view-rundown" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 card-shadow overflow-hidden">
+        <div class="bg-navy text-white px-5 py-4 sm:px-6">
+          <h2 class="text-lg sm:text-xl font-bold">Hari Pertama — Senin, 21 Desember 2026</h2>
+          <p class="text-xs sm:text-sm text-slate-300 mt-0.5">Waktu Indonesia Tengah (WITA / UTC+8)</p>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-100 text-navy text-xs uppercase tracking-wider border-b border-slate-200">
+              <tr>
+                <th class="px-5 py-3.5 font-bold whitespace-nowrap">Waktu (WITA)</th>
+                <th class="px-5 py-3.5 font-bold whitespace-nowrap">Durasi</th>
+                <th class="px-5 py-3.5 font-bold">Kegiatan / Materi</th>
+                <th class="px-5 py-3.5 font-bold text-center whitespace-nowrap">Status</th>
+              </tr>
+            </thead>
+            <tbody id="rundownDay1Body" class="divide-y divide-slate-100">
+              <!-- Diisi oleh JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 card-shadow overflow-hidden">
+        <div class="bg-navy text-white px-5 py-4 sm:px-6">
+          <h2 class="text-lg sm:text-xl font-bold">Hari Kedua — Selasa, 22 Desember 2026</h2>
+          <p class="text-xs sm:text-sm text-slate-300 mt-0.5">Waktu Indonesia Tengah (WITA / UTC+8)</p>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-100 text-navy text-xs uppercase tracking-wider border-b border-slate-200">
+              <tr>
+                <th class="px-5 py-3.5 font-bold whitespace-nowrap">Waktu (WITA)</th>
+                <th class="px-5 py-3.5 font-bold whitespace-nowrap">Durasi</th>
+                <th class="px-5 py-3.5 font-bold">Kegiatan / Materi</th>
+                <th class="px-5 py-3.5 font-bold text-center whitespace-nowrap">Status</th>
+              </tr>
+            </thead>
+            <tbody id="rundownDay2Body" class="divide-y divide-slate-100">
+              <!-- Diisi oleh JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= VIEW 3: REKAP PRESENSI ================= -->
+    <section id="view-rekap" class="hidden space-y-6">
+      <!-- Ringkasan Statistik -->
+      <div class="grid grid-cols-2 md:grid-cols-5 gap-3 sm:gap-4">
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 card-shadow col-span-2 md:col-span-1">
+          <div class="text-xs font-semibold text-slate-500 uppercase">Laporan Masuk</div>
+          <div id="statLaporan" class="text-2xl sm:text-3xl font-extrabold text-navy mt-1">0</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">Total SK/SM melapor</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-teal/25 card-shadow">
+          <div class="text-xs font-bold text-teal uppercase">Total Hadir</div>
+          <div id="statHadir" class="text-2xl sm:text-3xl font-extrabold text-teal mt-1">0</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">Peserta</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-amber-200 card-shadow">
+          <div class="text-xs font-bold text-amber-600 uppercase">Total Telat</div>
+          <div id="statTelat" class="text-2xl sm:text-3xl font-extrabold text-amber-600 mt-1">0</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">Peserta</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-sky-200 card-shadow">
+          <div class="text-xs font-bold text-sky-600 uppercase">Total Izin</div>
+          <div id="statIzin" class="text-2xl sm:text-3xl font-extrabold text-sky-600 mt-1">0</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">Peserta</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-rose-200 card-shadow">
+          <div class="text-xs font-bold text-rose-600 uppercase">Tanpa Ket.</div>
+          <div id="statAlpa" class="text-2xl sm:text-3xl font-extrabold text-rose-600 mt-1">0</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">Peserta</div>
+        </div>
+      </div>
+
+      <!-- Kontrol Filter & Ekspor -->
+      <div class="bg-white rounded-2xl border border-slate-200 card-shadow overflow-hidden">
+        <div class="p-4 sm:p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <label for="filterSesi" class="text-sm font-semibold text-navy whitespace-nowrap">Filter Sesi:</label>
+            <select
+              id="filterSesi"
+              onchange="renderRekap()"
+              class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal"
+            >
+              <option value="all">Semua Sesi (1–6)</option>
+              <option value="1">Sesi 1 — Pembukaan & Standar Kompetensi</option>
+              <option value="2">Sesi 2 — Literasi & Numerasi</option>
+              <option value="3">Sesi 3 — Kemitraan Orang Tua & Manajemen ST</option>
+              <option value="4">Sesi 4 — Implementasi Pembelajaran Berbasis IT</option>
+              <option value="5">Sesi 5 — Belajar di Alam</option>
+              <option value="6">Sesi 6 — Deep Learning & Penutupan</option>
+            </select>
+          </div>
+          <div class="flex items-center gap-2">
+            <button
+              onclick="exportToCSV()"
+              class="px-4 py-2 rounded-xl bg-teal text-white text-sm font-semibold hover:bg-teal/90 transition flex items-center gap-2 shadow-sm"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              Unduh CSV
+            </button>
+          </div>
+        </div>
+
+        <!-- Tabel Riwayat -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 text-navy text-xs uppercase tracking-wider border-b border-slate-200">
+              <tr>
+                <th class="px-4 py-3 font-bold">Waktu Input</th>
+                <th class="px-4 py-3 font-bold">Sesi</th>
+                <th class="px-4 py-3 font-bold">Nama SK/SM</th>
+                <th class="px-4 py-3 font-bold text-center">Target</th>
+                <th class="px-4 py-3 font-bold text-center text-teal">Hadir</th>
+                <th class="px-4 py-3 font-bold text-center text-amber-600">Telat</th>
+                <th class="px-4 py-3 font-bold text-center text-sky-600">Izin</th>
+                <th class="px-4 py-3 font-bold text-center text-rose-600">Alpa</th>
+                <th class="px-4 py-3 font-bold">Pengisi (Signature)</th>
+              </tr>
+            </thead>
+            <tbody id="rekapTableBody" class="divide-y divide-slate-100">
+              <!-- Diisi oleh JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Panel Login Admin (muncul saat klik tab Rekap) -->
+  <div id="adminLoginPanel" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 card-shadow">
+      <h3 class="text-lg font-bold text-navy">Login Admin</h3>
+      <p class="text-sm text-slate-600 mt-1">Halaman rekap hanya bisa diakses admin.</p>
+      <form onsubmit="handleAdminLogin(event)" class="mt-4 space-y-3">
+        <div>
+          <label for="adminName" class="block text-xs font-semibold text-navy mb-1">Username</label>
+          <input type="text" id="adminName" autocomplete="username" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-navy" />
+        </div>
+        <div>
+          <label for="adminPassword" class="block text-xs font-semibold text-navy mb-1">Password</label>
+          <input type="password" id="adminPassword" autocomplete="current-password" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-navy" />
+        </div>
+        <p id="adminLoginError" class="text-xs text-rose-600 font-medium min-h-[16px]"></p>
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" onclick="closeAdminLogin()" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-600 hover:bg-slate-100">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-navy text-white text-sm font-bold hover:bg-navy/90">Masuk</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 mt-auto">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="text-xs text-slate-500 text-center sm:text-left">
+        &copy; 2026 Pelatihan Tenaga Pendidik &bull; 21–22 Desember 2026 (WITA).
+      </div>
+      <button id="adminLogoutBtn" onclick="handleAdminLogout()" class="hidden px-3 py-1.5 rounded-full border border-rose-200 text-rose-600 text-xs font-semibold hover:bg-rose-50 transition">
+        Keluar Admin
+      </button>
+    </div>
+  </footer>
+
+  <!-- Script Logika SPA -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script>
+    // Konfigurasi Supabase (anon key aman dipublikasikan; RLS membatasi hanya INSERT)
+    const SUPABASE_URL = 'https://ybkjngpaibywywarhjla.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlia2puZ3BhaWJ5d3l3YXJoamxhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4MjA1OTMsImV4cCI6MjExMzM5NjU5M30.ISXiu6fLgQNWWohq9RHeKsNUSO9fBGVGe6Y9hZePjSE';
+    const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    // Konfigurasi 6 Sesi Sesuai Rundown
+    const SESSIONS = [
+      {
+        id: 1,
+        day: 1,
+        dayLabel: 'Senin, 21 Desember 2026',
+        code: 'SESI 1',
+        title: 'MATERI 1: Pembukaan & Standar Kompetensi Tenaga Pendidik',
+        timeDisplay: '09.30–12.00 WITA',
+        startLabel: '09:30',
+        duration: '2 Jam 30 Menit',
+        startISO: '2026-12-21T09:30:00+08:00',
+        endISO: '2026-12-21T12:00:00+08:00',
+      },
+      {
+        id: 2,
+        day: 1,
+        dayLabel: 'Senin, 21 Desember 2026',
+        code: 'SESI 2',
+        title: 'MATERI 2: Literasi & Numerasi',
+        timeDisplay: '13.00–15.00 WITA',
+        startLabel: '13:00',
+        duration: '2 Jam',
+        startISO: '2026-12-21T13:00:00+08:00',
+        endISO: '2026-12-21T15:00:00+08:00',
+      },
+      {
+        id: 3,
+        day: 1,
+        dayLabel: 'Senin, 21 Desember 2026',
+        code: 'SESI 3',
+        title: 'MATERI 3: Kemitraan Orang Tua & Manajemen ST',
+        timeDisplay: '15.30–17.30 WITA',
+        startLabel: '15:30',
+        duration: '2 Jam',
+        startISO: '2026-12-21T15:30:00+08:00',
+        endISO: '2026-12-21T17:30:00+08:00',
+      },
+      {
+        id: 4,
+        day: 2,
+        dayLabel: 'Selasa, 22 Desember 2026',
+        code: 'SESI 4',
+        title: 'MATERI 4: Implementasi Pembelajaran Berbasis IT',
+        timeDisplay: '10.00–12.00 WITA',
+        startLabel: '10:00',
+        duration: '2 Jam',
+        startISO: '2026-12-22T10:00:00+08:00',
+        endISO: '2026-12-22T12:00:00+08:00',
+      },
+      {
+        id: 5,
+        day: 2,
+        dayLabel: 'Selasa, 22 Desember 2026',
+        code: 'SESI 5',
+        title: 'MATERI 5: Belajar di Alam',
+        timeDisplay: '13.00–15.00 WITA',
+        startLabel: '13:00',
+        duration: '2 Jam',
+        startISO: '2026-12-22T13:00:00+08:00',
+        endISO: '2026-12-22T15:00:00+08:00',
+      },
+      {
+        id: 6,
+        day: 2,
+        dayLabel: 'Selasa, 22 Desember 2026',
+        code: 'SESI 6',
+        title: 'MATERI 6: Deep Learning (Pembelajaran Mendalam) & Penutupan',
+        timeDisplay: '15.30–17.30 WITA',
+        startLabel: '15:30',
+        duration: '2 Jam',
+        startISO: '2026-12-22T15:30:00+08:00',
+        endISO: '2026-12-22T17:30:00+08:00',
+      },
+    ];
+
+    // Jadwal Rundown Lengkap (termasuk Istirahat)
+    const RUNDOWN_ITEMS = {
+      1: [
+        { time: '09.30–12.00', duration: '2 Jam 30 Menit', title: 'MATERI 1: Pembukaan & Standar Kompetensi Tenaga Pendidik', sessionId: 1 },
+        { time: '12.00–13.00', duration: '1 Jam', title: 'Istirahat', sessionId: null },
+        { time: '13.00–15.00', duration: '2 Jam', title: 'MATERI 2: Literasi & Numerasi', sessionId: 2 },
+        { time: '15.00–15.30', duration: '30 Menit', title: 'Istirahat', sessionId: null },
+        { time: '15.30–17.30', duration: '2 Jam', title: 'MATERI 3: Kemitraan Orang Tua & Manajemen ST', sessionId: 3 },
+      ],
+      2: [
+        { time: '10.00–12.00', duration: '2 Jam', title: 'MATERI 4: Implementasi Pembelajaran Berbasis IT', sessionId: 4 },
+        { time: '12.00–13.00', duration: '1 Jam', title: 'Istirahat', sessionId: null },
+        { time: '13.00–15.00', duration: '2 Jam', title: 'MATERI 5: Belajar di Alam', sessionId: 5 },
+        { time: '15.00–15.30', duration: '30 Menit', title: 'Istirahat', sessionId: null },
+        { time: '15.30–17.30', duration: '2 Jam', title: 'MATERI 6: Deep Learning (Pembelajaran Mendalam) & Penutupan', sessionId: 6 },
+      ],
+    };
+
+    let selectedSessionId = 1;
+
+    // Ambil semua data presensi (hanya bisa dipanggil setelah admin login)
+    async function loadRecords() {
+      const { data, error } = await sb
+        .from('presensi')
+        .select('*')
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      return data || [];
+    }
+
+    // Cek apakah sesi sudah terbuka
+    function isSessionOpen(session) {
+      const nowMs = Date.now();
+      const startMs = new Date(session.startISO).getTime();
+      return nowMs >= startMs;
+    }
+
+    // Update Jam Real-Time WITA (UTC+8)
+    function updateClock() {
+      const now = new Date();
+      const timeFmt = new Intl.DateTimeFormat('id-ID', {
+        timeZone: 'Asia/Makassar',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false,
+      });
+      const dateFmt = new Intl.DateTimeFormat('id-ID', {
+        timeZone: 'Asia/Makassar',
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      });
+
+      document.getElementById('realtimeClock').textContent = timeFmt.format(now).replace(/\./g, ':');
+      document.getElementById('realtimeDate').textContent = dateFmt.format(now);
+    }
+
+    // Navigasi Tab (tab rekap hanya untuk admin yang sudah login)
+    function switchTab(tabName) {
+      if (tabName === 'rekap' && !isAdmin()) {
+        showAdminLogin();
+        return;
+      }
+      const tabs = ['presensi', 'rundown', 'rekap'];
+      tabs.forEach((t) => {
+        const viewEl = document.getElementById(`view-${t}`);
+        const btnEl = document.getElementById(`tab-${t}`);
+        if (t === tabName) {
+          viewEl.classList.remove('hidden');
+          btnEl.classList.add('active-tab');
+          btnEl.classList.remove('text-slate-600', 'hover:bg-slate-100');
+        } else {
+          viewEl.classList.add('hidden');
+          btnEl.classList.remove('active-tab');
+          btnEl.classList.add('text-slate-600', 'hover:bg-slate-100');
+        }
+      });
+
+      if (tabName === 'rundown') renderRundown();
+      if (tabName === 'rekap') renderRekap();
+    }
+
+    // ===== Autentikasi Admin (Supabase Auth) =====
+    let adminSession = null;
+
+    function isAdmin() {
+      return !!(adminSession && adminSession.user);
+    }
+
+    function showAdminLogin() {
+      document.getElementById('adminName').value = '';
+      document.getElementById('adminPassword').value = '';
+      document.getElementById('adminLoginPanel').classList.add('show');
+      document.getElementById('adminLoginError').textContent = '';
+    }
+
+    function closeAdminLogin() {
+      document.getElementById('adminLoginPanel').classList.remove('show');
+    }
+
+    async function handleAdminLogin(e) {
+      e.preventDefault();
+      const username = document.getElementById('adminName').value.trim();
+      const password = document.getElementById('adminPassword').value;
+      const errEl = document.getElementById('adminLoginError');
+      errEl.textContent = '';
+      if (!username || !password) {
+        errEl.textContent = 'Username dan password wajib diisi.';
+        return;
+      }
+      // Username disimpan sebagai email di Supabase Auth
+      const email = username.includes('@') ? username : username + '@admin.presensi.local';
+      const { data, error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) {
+        errEl.textContent = 'Login gagal. Periksa username dan password.';
+        return;
+      }
+      adminSession = data.session;
+      closeAdminLogin();
+      updateAdminNav();
+      switchTab('rekap');
+      showToast('Login admin berhasil.', 'success');
+    }
+
+    async function handleAdminLogout() {
+      await sb.auth.signOut();
+      adminSession = null;
+      updateAdminNav();
+      switchTab('presensi');
+      showToast('Anda telah keluar dari mode admin.', 'info');
+    }
+
+    function updateAdminNav() {
+      const badge = document.getElementById('rekapCountBadge');
+      badge.textContent = isAdmin() ? 'Admin' : '🔒';
+      const logoutBtn = document.getElementById('adminLogoutBtn');
+      if (logoutBtn) logoutBtn.classList.toggle('hidden', !isAdmin());
+    }
+
+    // Render 6 Kartu Sesi
+    function renderSessionCards() {
+      const container = document.getElementById('sessionCardsGrid');
+      let openCount = 0;
+
+      container.innerHTML = SESSIONS.map((s) => {
+        const open = isSessionOpen(s);
+        if (open) openCount++;
+        const isSelected = s.id === selectedSessionId;
+
+        return `
+          <button
+            type="button"
+            onclick="selectSession(${s.id})"
+            class="text-left p-4 rounded-2xl border-2 transition-all flex flex-col justify-between h-full card-shadow ${
+              isSelected
+                ? 'border-navy bg-navy text-white'
+                : 'border-slate-200 bg-white text-slate-800 hover:border-teal/60'
+            }"
+          >
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded-md ${
+                  isSelected ? 'bg-white/15 text-amberAccent' : 'bg-slate-100 text-navy'
+                }">
+                  ${s.code} • Hari ${s.day}
+                </span>
+                ${
+                  open
+                    ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal text-white flex items-center gap-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-white"></span> Terbuka
+                       </span>`
+                    : `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                        isSelected ? 'bg-amberAccent/20 text-amberAccent' : 'bg-amber-100 text-amber-800'
+                      }">
+                        Terkunci (Buka pukul ${s.startLabel} WITA)
+                       </span>`
+                }
+              </div>
+              <h4 class="text-sm font-bold leading-snug line-clamp-2">${s.title}</h4>
+            </div>
+            <div class="mt-3 pt-2.5 border-t ${
+              isSelected ? 'border-white/15 text-slate-300' : 'border-slate-100 text-slate-500'
+            } text-xs flex items-center justify-between">
+              <span>${s.timeDisplay}</span>
+              <span class="font-semibold ${isSelected ? 'text-amberAccent' : 'text-teal'}">Pilih &rarr;</span>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      document.getElementById('openSessionSummary').textContent =
+        `${openCount} dari 6 Sesi Terbuka`;
+    }
+
+    function selectSession(id) {
+      selectedSessionId = id;
+      renderSessionCards();
+      renderSelectedSessionForm();
+      document.getElementById('attendanceFormContainer').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    // Update Form berdasarkan sesi terpilih
+    function renderSelectedSessionForm() {
+      const session = SESSIONS.find((s) => s.id === selectedSessionId);
+      if (!session) return;
+      const open = isSessionOpen(session);
+
+      document.getElementById('formSessionBadge').textContent = session.code;
+      document.getElementById('formSessionTitle').textContent = session.title;
+      document.getElementById('formSessionTime').textContent = `${session.dayLabel} • ${session.timeDisplay} (${session.duration})`;
+
+      const statusPill = document.getElementById('formStatusPill');
+      const lockedBanner = document.getElementById('lockedBanner');
+      const formInputs = document.querySelectorAll('#presensiForm input');
+
+      if (open) {
+        statusPill.textContent = 'Terbuka';
+        statusPill.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teal text-white';
+        lockedBanner.classList.add('hidden');
+        formInputs.forEach((inp) => (inp.disabled = false));
+      } else {
+        statusPill.textContent = `Terkunci (Buka pukul ${session.startLabel} WITA)`;
+        statusPill.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amberAccent text-navy';
+        lockedBanner.classList.remove('hidden');
+        document.getElementById('lockedBannerText').textContent =
+          `Sesi ini dijadwalkan mulai pada ${session.dayLabel} pukul ${session.startLabel} WITA. Silakan kembali saat sesi dimulai.`;
+        formInputs.forEach((inp) => (inp.disabled = true));
+      }
+
+      updateValidationIndicator();
+      updateSignaturePreview();
+    }
+
+    // Validasi Otomatis Jumlah Peserta
+    function updateValidationIndicator() {
+      const session = SESSIONS.find((s) => s.id === selectedSessionId);
+      const open = isSessionOpen(session);
+
+      const target = Math.max(0, parseInt(document.getElementById('targetPeserta').value, 10) || 0);
+      const hadir = Math.max(0, parseInt(document.getElementById('jmlHadir').value, 10) || 0);
+      const telat = Math.max(0, parseInt(document.getElementById('jmlTelat').value, 10) || 0);
+      const izin = Math.max(0, parseInt(document.getElementById('jmlIzin').value, 10) || 0);
+      const alpa = Math.max(0, parseInt(document.getElementById('jmlAlpa').value, 10) || 0);
+
+      const total = hadir + telat + izin + alpa;
+      const box = document.getElementById('validationBox');
+      const icon = document.getElementById('validationIcon');
+      const text = document.getElementById('validationText');
+      const badge = document.getElementById('validationBadge');
+
+      if (target === 0 && total === 0) {
+        box.className = 'mt-4 rounded-xl p-3.5 border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 transition-colors bg-slate-50 border-slate-200';
+        icon.className = 'w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold bg-slate-200 text-slate-600';
+        icon.textContent = 'i';
+        text.innerHTML = `Total terdata: <strong>${total}</strong> dari Target <strong>${target}</strong> peserta.`;
+        badge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-slate-200 text-slate-700 self-start sm:self-auto';
+        badge.textContent = 'Menunggu Input';
+      } else if (total === target) {
+        box.className = 'mt-4 rounded-xl p-3.5 border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 transition-colors bg-teal/10 border-teal/30';
+        icon.className = 'w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold bg-teal text-white';
+        icon.textContent = '✓';
+        text.innerHTML = `Total terdata: <strong>${total}</strong> dari Target <strong>${target}</strong> peserta (Sesuai).`;
+        badge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-teal text-white self-start sm:self-auto';
+        badge.textContent = 'Data Seimbang';
+      } else {
+        const diff = total - target;
+        const diffLabel = diff > 0 ? `Lebih ${diff}` : `Kurang ${Math.abs(diff)}`;
+        box.className = 'mt-4 rounded-xl p-3.5 border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 transition-colors bg-amber-50 border-amber-300';
+        icon.className = 'w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold bg-amberAccent text-navy';
+        icon.textContent = '!';
+        text.innerHTML = `Total terdata: <strong>${total}</strong> dari Target <strong>${target}</strong> peserta (<strong>${diffLabel}</strong>).`;
+        badge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-amberAccent text-navy self-start sm:self-auto';
+        badge.textContent = 'Periksa Kembali';
+      }
+
+      updateSubmitButtonState(open);
+    }
+
+    function updateSignaturePreview() {
+      const val = document.getElementById('signatureName').value.trim();
+      const preview = document.getElementById('signaturePreview');
+      if (val) {
+        preview.textContent = val;
+        preview.classList.remove('opacity-40');
+      } else {
+        preview.textContent = 'Tanda tangan di sini';
+        preview.classList.add('opacity-40');
+      }
+      const session = SESSIONS.find((s) => s.id === selectedSessionId);
+      updateSubmitButtonState(isSessionOpen(session));
+    }
+
+    function updateSubmitButtonState(isOpen) {
+      const sig = document.getElementById('signatureName').value.trim();
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = !(isOpen && sig.length > 0);
+    }
+
+    function resetFormFields() {
+      document.getElementById('presensiForm').reset();
+      document.getElementById('targetPeserta').value = 0;
+      document.getElementById('jmlHadir').value = 0;
+      document.getElementById('jmlTelat').value = 0;
+      document.getElementById('jmlIzin').value = 0;
+      document.getElementById('jmlAlpa').value = 0;
+      updateValidationIndicator();
+      updateSignaturePreview();
+    }
+
+    // Handle Submit Presensi → kirim ke Supabase
+    async function handleFormSubmit(e) {
+      e.preventDefault();
+      const session = SESSIONS.find((s) => s.id === selectedSessionId);
+      if (!isSessionOpen(session)) {
+        showToast('Sesi ini masih terkunci dan belum bisa diisi.', 'error');
+        return;
+      }
+
+      const lembaga = document.getElementById('namaLembaga').value.trim();
+      const signature = document.getElementById('signatureName').value.trim();
+      if (!lembaga || !signature) {
+        showToast('Nama SK/SM dan Signature wajib diisi.', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+      const originalHtml = btn.innerHTML;
+      btn.innerHTML = `<svg class="w-4 h-4 animate-spin" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 2v4m0 12v4M4.93 4.93l2.83 2.83m8.48 8.48l2.83 2.83M2 12h4m12 0h4M4.93 19.07l2.83-2.83m8.48-8.48l2.83-2.83"/></svg> Mengirim...`;
+
+      const payload = {
+        session_id: session.id,
+        session_code: session.code,
+        session_title: session.title,
+        nama_lembaga: lembaga,
+        target: parseInt(document.getElementById('targetPeserta').value, 10) || 0,
+        hadir: parseInt(document.getElementById('jmlHadir').value, 10) || 0,
+        telat: parseInt(document.getElementById('jmlTelat').value, 10) || 0,
+        izin: parseInt(document.getElementById('jmlIzin').value, 10) || 0,
+        alpa: parseInt(document.getElementById('jmlAlpa').value, 10) || 0,
+        signature: signature,
+      };
+
+      const { error } = await sb
+        .from('presensi')
+        .insert([payload]);
+
+      btn.innerHTML = originalHtml;
+      if (error) {
+        showToast('Gagal mengirim: ' + (error.message || ' coba lagi.'), 'error');
+        updateSubmitButtonState(true);
+        return;
+      }
+
+      showToast(`Presensi ${session.code} untuk "${lembaga}" berhasil dikirim!`, 'success');
+      resetFormFields();
+    }
+
+    // Render Rundown Lengkap
+    function renderRundown() {
+      [1, 2].forEach((day) => {
+        const tbody = document.getElementById(`rundownDay${day}Body`);
+        tbody.innerHTML = RUNDOWN_ITEMS[day].map((item) => {
+          if (!item.sessionId) {
+            return `
+              <tr class="bg-slate-50/70 text-slate-500 italic">
+                <td class="px-5 py-3 font-medium whitespace-nowrap">${item.time}</td>
+                <td class="px-5 py-3 whitespace-nowrap">${item.duration}</td>
+                <td class="px-5 py-3">${item.title}</td>
+                <td class="px-5 py-3 text-center text-xs">—</td>
+              </tr>
+            `;
+          }
+          const session = SESSIONS.find((s) => s.id === item.sessionId);
+          const open = isSessionOpen(session);
+          return `
+            <tr class="hover:bg-slate-50 transition">
+              <td class="px-5 py-3.5 font-semibold text-navy whitespace-nowrap">${item.time}</td>
+              <td class="px-5 py-3.5 text-slate-600 whitespace-nowrap">${item.duration}</td>
+              <td class="px-5 py-3.5 font-semibold text-slate-800">${item.title}</td>
+              <td class="px-5 py-3.5 text-center whitespace-nowrap">
+                ${
+                  open
+                    ? `<button onclick="goToSessionFromRundown(${item.sessionId})" class="px-3 py-1 rounded-full bg-teal text-white text-xs font-bold hover:bg-teal/90 transition">Terbuka &rarr; Isi</button>`
+                    : `<span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">Terkunci (${session.startLabel} WITA)</span>`
+                }
+              </td>
+            </tr>
+          `;
+        }).join('');
+      });
+    }
+
+    function goToSessionFromRundown(sessionId) {
+      selectedSessionId = sessionId;
+      switchTab('presensi');
+      renderSessionCards();
+      renderSelectedSessionForm();
+    }
+
+    // Render Rekap & Statistik (async, data dari Supabase)
+    async function renderRekap() {
+      const tbody = document.getElementById('rekapTableBody');
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="9" class="px-4 py-10 text-center text-slate-400 text-sm">Memuat data presensi…</td>
+        </tr>
+      `;
+      let allRecords;
+      try {
+        allRecords = await loadRecords();
+      } catch (err) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="9" class="px-4 py-10 text-center text-rose-500 text-sm">
+              Gagal memuat data: ${escapeHtml(err.message || 'kesalahan tak diketahui')}
+            </td>
+          </tr>
+        `;
+        return;
+      }
+      rekapCache = allRecords;
+
+      const filterVal = document.getElementById('filterSesi').value;
+      const filtered = filterVal === 'all'
+        ? allRecords
+        : allRecords.filter((r) => String(r.session_id) === filterVal);
+
+      let sumHadir = 0, sumTelat = 0, sumIzin = 0, sumAlpa = 0;
+      filtered.forEach((r) => {
+        sumHadir += r.hadir;
+        sumTelat += r.telat;
+        sumIzin += r.izin;
+        sumAlpa += r.alpa;
+      });
+
+      document.getElementById('statLaporan').textContent = filtered.length;
+      document.getElementById('statHadir').textContent = sumHadir;
+      document.getElementById('statTelat').textContent = sumTelat;
+      document.getElementById('statIzin').textContent = sumIzin;
+      document.getElementById('statAlpa').textContent = sumAlpa;
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="9" class="px-4 py-10 text-center text-slate-400 text-sm">
+              Belum ada data presensi yang tercatat${filterVal !== 'all' ? ' pada sesi ini' : ''}.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((r) => `
+        <tr class="hover:bg-slate-50 transition">
+          <td class="px-4 py-3 text-xs text-slate-500 whitespace-nowrap">${escapeHtml(formatTimestamp(r.created_at))}</td>
+          <td class="px-4 py-3 whitespace-nowrap">
+            <span class="px-2 py-0.5 rounded bg-navy text-white text-[11px] font-bold">${escapeHtml(r.session_code)}</span>
+          </td>
+          <td class="px-4 py-3 font-semibold text-navy">${escapeHtml(r.nama_lembaga)}</td>
+          <td class="px-4 py-3 text-center font-semibold">${r.target}</td>
+          <td class="px-4 py-3 text-center font-bold text-teal">${r.hadir}</td>
+          <td class="px-4 py-3 text-center font-bold text-amber-600">${r.telat}</td>
+          <td class="px-4 py-3 text-center font-bold text-sky-600">${r.izin}</td>
+          <td class="px-4 py-3 text-center font-bold text-rose-600">${r.alpa}</td>
+          <td class="px-4 py-3 font-sig text-lg text-navy whitespace-nowrap">${escapeHtml(r.signature)}</td>
+        </tr>
+      `).join('');
+    }
+
+    let rekapCache = [];
+
+    function formatTimestamp(iso) {
+      try {
+        return new Date(iso).toLocaleString('id-ID', { timeZone: 'Asia/Makassar' }) + ' WITA';
+      } catch (e) {
+        return iso;
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // Ekspor CSV (dari data yang sudah dimuat di tab Rekap)
+    function exportToCSV() {
+      const records = rekapCache;
+      if (!records || records.length === 0) {
+        showToast('Tidak ada data presensi untuk diunduh.', 'warning');
+        return;
+      }
+
+      const headers = ['Waktu Input', 'Sesi', 'Nama Materi', 'Nama SK/SM', 'Target Peserta', 'Hadir', 'Telat', 'Izin', 'Tanpa Keterangan', 'Signature Pengisi'];
+      const rows = records.map((r) => [
+        `"${formatTimestamp(r.created_at)}"`,
+        `"${r.session_code}"`,
+        `"${String(r.session_title).replace(/"/g, '""')}"`,
+        `"${String(r.nama_lembaga).replace(/"/g, '""')}"`,
+        r.target,
+        r.hadir,
+        r.telat,
+        r.izin,
+        r.alpa,
+        `"${String(r.signature).replace(/"/g, '""')}"`,
+      ]);
+
+      const csvContent = '\uFEFF' + [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Rekap_Presensi_Pelatihan_Tendik_2026.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      showToast('File CSV berhasil diunduh.', 'success');
+    }
+
+
+    // Toast Notification
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const colors = {
+        success: 'bg-teal text-white',
+        error: 'bg-rose-600 text-white',
+        warning: 'bg-amberAccent text-navy',
+        info: 'bg-navy text-white',
+      };
+      const el = document.createElement('div');
+      el.className = `animate-toast pointer-events-auto rounded-xl px-4 py-3 text-sm font-semibold shadow-lg flex items-center justify-between gap-3 ${colors[type] || colors.info}`;
+      el.innerHTML = `<span>${escapeHtml(message)}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => el.remove(), 250);
+      }, 3500);
+    }
+
+    // Inisialisasi Aplikasi
+    async function init() {
+      updateClock();
+      setInterval(() => {
+        updateClock();
+        renderSessionCards();
+      }, 1000);
+
+      renderSessionCards();
+      renderSelectedSessionForm();
+      renderRundown();
+
+      // Pulihkan sesi admin bila masih login
+      const { data } = await sb.auth.getSession();
+      adminSession = data.session || null;
+      updateAdminNav();
+      if (isAdmin()) renderRekap();
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>

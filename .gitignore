@@ -1,0 +1,10 @@
+# Rahasia — JANGAN commit
+.env.local
+
+# Hasil tarikan data (berisi data pribadi pengisi)
+data/
+
+# Lain-lain
+node_modules/
+*.log
+.DS_Store

@@ -1,0 +1,72 @@
+# Presensi Pelatihan Tenaga Pendidik 2026
+
+Aplikasi presensi online (satu halaman) untuk Pelatihan Tenaga Pendidik 21–22 Desember 2026.
+- **Pengisi (publik)**: membuka halaman, pilih sesi yang terbuka, isi jumlah peserta + tanda tangan, kirim.
+- **Admin**: klik tab **Rekap Presensi** → login username/password → lihat tabel rekap, filter sesi, unduh CSV.
+
+URL publik: https://lianggii.github.io/presensi-pelatihan-tendik-2026/
+
+## Arsitektur
+
+```
+Pengisi (browser)  ──INSERT──►  Supabase Postgres (tabel public.presensi)
+Admin (browser)    ──SELECT──►  (hanya setelah login; anon ditolak RLS)
+Laptop admin       ──tarik──►   node rekap.mjs  →  data/presensi.jsonl, data/rekap.csv
+```
+
+- Halaman publik di-host di **GitHub Pages** (folder `docs/`).
+- Data disimpan di **Supabase** (Postgres). Anon key hanya boleh INSERT; SELECT hanya untuk user login (admin).
+- `rekap.mjs` menarik semua data ke folder lokal memakai `service_role` key dari `.env.local`.
+
+## Struktur
+
+```
+docs/index.html     Halaman aplikasi (form + rundown + tab rekap admin)
+rekap.mjs           Tarik data Supabase -> data/presensi.jsonl + data/rekap.csv
+.env.local          RAHASIA: SUPABASE_URL + SUPABASE_SERVICE_KEY (gitignored)
+data/               Hasil tarikan (gitignored)
+```
+
+## Login Admin
+
+Buka halaman publik → klik tab **Rekap Presensi** → masukkan username/password.
+
+- Username: `admin`
+- Password: lihat di dashboard Supabase (Auth → Users) / tanyakan pembuat.
+
+Catatan: di Supabase Auth, akun admin memakai email `admin@admin.presensi.local`.
+Kode halaman mengubah username `admin` (tanpa `@`) menjadi email itu otomatis.
+
+## Menarik data ke folder lokal
+
+```bash
+cd "presensi tendik"
+node rekap.mjs            # sekali jalan
+node rekap.mjs --watch    # ulangi tiap 30 detik
+```
+
+Hasil:
+- `data/presensi.jsonl` — append-only, satu baris JSON per laporan
+- `data/rekap.csv` — semua data terbaru, siap dibuka di Excel
+
+## Mengubah / deploy ulang
+
+Setelah mengubah `docs/index.html`:
+
+```bash
+git add -A && git commit -m "update" && git push
+# GitHub Pages otomatis deploy ulang (1–2 menit)
+```
+
+## Keamanan
+
+- `SUPABASE_ANON_KEY` di `docs/index.html` memang publik; RLS membatasi anon hanya INSERT.
+- `SUPABASE_SERVICE_KEY` di `.env.local` **rahasia** — jangan pernah commit/dibagikan.
+- Halaman rekap bisa dibuka secara UI oleh siapa pun (akan muncul panel login),
+  tapi data hanya keluar dari Supabase setelah login admin berhasil.
+
+## Batasan yang diketahui
+
+- Kunci sesi (jam mulai) dicek di browser; orang teknis bisa memaksa kirim sesi yang belum dibuka.
+- Tidak ada pembatasan "satu kiriman per SK per sesi" — duplikat dideteksi oleh `rekap.mjs`.
+- Supabase free tier pause setelah 7 hari tanpa aktivitas; restore dari dashboard bila perlu.

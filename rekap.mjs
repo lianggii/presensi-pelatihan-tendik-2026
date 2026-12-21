@@ -108,14 +108,15 @@ async function tarik() {
   // Tulis CSV lengkap (semua data terbaru)
   const headers = [
     'Waktu Input', 'Sesi', 'Nama Materi', 'Nama SK/SM', 'Target Peserta',
-    'Hadir', 'Telat', 'Izin', 'Tanpa Keterangan', 'Signature Pengisi',
+    'Hadir', 'Telat', 'Izin', 'Sakit', 'Tanpa Keterangan', 'Keterangan', 'Signature Pengisi',
   ];
   const csvRows = rows.map((r) => [
     csvCell(formatWita(r.created_at)),
     csvCell(r.session_code),
     csvCell(r.session_title),
     csvCell(r.nama_lembaga),
-    r.target, r.hadir, r.telat, r.izin, r.alpa,
+    r.target, r.hadir, r.telat, r.izin, r.sakit || 0, r.alpa,
+    csvCell(r.keterangan || ''),
     csvCell(r.signature),
   ].join(','));
   const csv = '\uFEFF' + [headers.join(','), ...csvRows].join('\n') + '\n';
@@ -130,16 +131,17 @@ async function tarik() {
   const bySession = {};
   for (const r of rows) {
     const k = r.session_code || `Sesi ${r.session_id}`;
-    bySession[k] = bySession[k] || { hadir: 0, telat: 0, izin: 0, alpa: 0, laporan: 0 };
+    bySession[k] = bySession[k] || { hadir: 0, telat: 0, izin: 0, sakit: 0, alpa: 0, laporan: 0 };
     bySession[k].hadir += r.hadir;
     bySession[k].telat += r.telat;
     bySession[k].izin += r.izin;
+    bySession[k].sakit += r.sakit || 0;
     bySession[k].alpa += r.alpa;
     bySession[k].laporan += 1;
   }
   console.log('\nRekap per sesi:');
   for (const [k, v] of Object.entries(bySession)) {
-    console.log(`  ${k}: ${v.laporan} laporan | hadir ${v.hadir}, telat ${v.telat}, izin ${v.izin}, alpa ${v.alpa}`);
+    console.log(`  ${k}: ${v.laporan} laporan | hadir ${v.hadir}, telat ${v.telat}, izin ${v.izin}, sakit ${v.sakit}, alpa ${v.alpa}`);
   }
 
   // Tandai duplikat (lembaga sama di sesi sama)

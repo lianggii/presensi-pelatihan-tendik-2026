@@ -242,7 +242,7 @@
               <span class="text-xs text-slate-500">Pastikan total sesuai dengan Target Peserta</span>
             </div>
 
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
               <!-- Hadir -->
               <div class="bg-teal/5 border border-teal/20 rounded-xl p-3">
                 <label for="jmlHadir" class="block text-xs font-bold text-teal uppercase tracking-wide mb-1.5">Hadir</label>
@@ -285,6 +285,20 @@
                 />
               </div>
 
+              <!-- Sakit -->
+              <div class="bg-violet-50/70 border border-violet-200 rounded-xl p-3">
+                <label for="jmlSakit" class="block text-xs font-bold text-violet-700 uppercase tracking-wide mb-1.5">Sakit</label>
+                <input
+                  type="number"
+                  id="jmlSakit"
+                  min="0"
+                  required
+                  value="0"
+                  oninput="updateValidationIndicator()"
+                  class="w-full px-3 py-2 rounded-lg border border-violet-300 bg-white text-base font-bold text-navy focus:outline-none focus:ring-2 focus:ring-violet-500 disabled:bg-slate-100 disabled:text-slate-400"
+                />
+              </div>
+
               <!-- Tanpa Keterangan -->
               <div class="bg-rose-50/70 border border-rose-200 rounded-xl p-3">
                 <label for="jmlAlpa" class="block text-xs font-bold text-rose-700 uppercase tracking-wide mb-1.5">Tanpa Keterangan</label>
@@ -312,6 +326,20 @@
                 Menunggu Input
               </span>
             </div>
+          </div>
+
+          <!-- Baris 2b: Keterangan Tambahan (opsional) -->
+          <div>
+            <label for="keterangan" class="block text-sm font-semibold text-navy mb-1.5">
+              Keterangan Tambahan <span class="text-xs font-normal text-slate-400">(opsional)</span>
+            </label>
+            <textarea
+              id="keterangan"
+              rows="2"
+              maxlength="500"
+              placeholder="Misal: 2 peserta sakit demam, 1 peserta izin acara keluarga…"
+              class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal focus:border-teal transition disabled:bg-slate-100 disabled:text-slate-400"
+            ></textarea>
           </div>
 
           <!-- Baris 3: Kotak Signature Formal -->
@@ -418,7 +446,7 @@
     <!-- ================= VIEW 3: REKAP PRESENSI ================= -->
     <section id="view-rekap" class="hidden space-y-6">
       <!-- Ringkasan Statistik -->
-      <div class="grid grid-cols-2 md:grid-cols-5 gap-3 sm:gap-4">
+      <div class="grid grid-cols-2 md:grid-cols-6 gap-3 sm:gap-4">
         <div class="bg-white rounded-2xl p-4 border border-slate-200 card-shadow col-span-2 md:col-span-1">
           <div class="text-xs font-semibold text-slate-500 uppercase">Laporan Masuk</div>
           <div id="statLaporan" class="text-2xl sm:text-3xl font-extrabold text-navy mt-1">0</div>
@@ -437,6 +465,11 @@
         <div class="bg-white rounded-2xl p-4 border border-sky-200 card-shadow">
           <div class="text-xs font-bold text-sky-600 uppercase">Total Izin</div>
           <div id="statIzin" class="text-2xl sm:text-3xl font-extrabold text-sky-600 mt-1">0</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">Peserta</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-violet-200 card-shadow">
+          <div class="text-xs font-bold text-violet-600 uppercase">Total Sakit</div>
+          <div id="statSakit" class="text-2xl sm:text-3xl font-extrabold text-violet-600 mt-1">0</div>
           <div class="text-[11px] text-slate-400 mt-0.5">Peserta</div>
         </div>
         <div class="bg-white rounded-2xl p-4 border border-rose-200 card-shadow">
@@ -475,6 +508,16 @@
               </svg>
               Unduh CSV
             </button>
+            <button
+              id="deleteAllBtn"
+              onclick="openDeleteAllModal()"
+              class="px-4 py-2 rounded-xl border border-rose-200 text-rose-600 text-sm font-semibold hover:bg-rose-50 transition flex items-center gap-2"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+              Hapus Semua Data
+            </button>
           </div>
         </div>
 
@@ -490,8 +533,11 @@
                 <th class="px-4 py-3 font-bold text-center text-teal">Hadir</th>
                 <th class="px-4 py-3 font-bold text-center text-amber-600">Telat</th>
                 <th class="px-4 py-3 font-bold text-center text-sky-600">Izin</th>
+                <th class="px-4 py-3 font-bold text-center text-violet-600">Sakit</th>
                 <th class="px-4 py-3 font-bold text-center text-rose-600">Alpa</th>
+                <th class="px-4 py-3 font-bold">Keterangan</th>
                 <th class="px-4 py-3 font-bold">Pengisi (Signature)</th>
+                <th class="px-4 py-3 font-bold text-center">Aksi</th>
               </tr>
             </thead>
             <tbody id="rekapTableBody" class="divide-y divide-slate-100">
@@ -523,6 +569,41 @@
           <button type="submit" class="px-4 py-2 rounded-xl bg-navy text-white text-sm font-bold hover:bg-navy/90">Masuk</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Modal Konfirmasi Hapus Satu Baris -->
+  <div id="deleteOneModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 card-shadow">
+      <h3 class="text-lg font-bold text-navy">Hapus Baris Presensi?</h3>
+      <p class="text-sm text-slate-600 mt-2">Baris ini akan dihapus permanen dari server dan tidak bisa dikembalikan.</p>
+      <div class="flex justify-end gap-2 mt-5">
+        <button onclick="closeDeleteOneModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-600 hover:bg-slate-100">
+          Batal
+        </button>
+        <button id="confirmDeleteOneBtn" onclick="confirmDeleteOne()" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-sm font-bold hover:bg-rose-700">
+          Ya, Hapus
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Konfirmasi Hapus Semua Data -->
+  <div id="deleteAllModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 card-shadow">
+      <h3 class="text-lg font-bold text-navy">Hapus Semua Data Presensi?</h3>
+      <p class="text-sm text-slate-600 mt-2">
+        Seluruh laporan presensi di server akan dihapus permanen dan tidak bisa dikembalikan.
+        Pastikan Anda sudah mengunduh CSV bila perlu.
+      </p>
+      <div class="flex justify-end gap-2 mt-5">
+        <button onclick="closeDeleteAllModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-600 hover:bg-slate-100">
+          Batal
+        </button>
+        <button id="confirmDeleteAllBtn" onclick="confirmDeleteAll()" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-sm font-bold hover:bg-rose-700">
+          Ya, Hapus Semua
+        </button>
+      </div>
     </div>
   </div>
 
@@ -837,7 +918,7 @@
 
       const statusPill = document.getElementById('formStatusPill');
       const lockedBanner = document.getElementById('lockedBanner');
-      const formInputs = document.querySelectorAll('#presensiForm input');
+      const formInputs = document.querySelectorAll('#presensiForm input, #presensiForm textarea');
 
       if (open) {
         statusPill.textContent = 'Terbuka';
@@ -866,9 +947,10 @@
       const hadir = Math.max(0, parseInt(document.getElementById('jmlHadir').value, 10) || 0);
       const telat = Math.max(0, parseInt(document.getElementById('jmlTelat').value, 10) || 0);
       const izin = Math.max(0, parseInt(document.getElementById('jmlIzin').value, 10) || 0);
+      const sakit = Math.max(0, parseInt(document.getElementById('jmlSakit').value, 10) || 0);
       const alpa = Math.max(0, parseInt(document.getElementById('jmlAlpa').value, 10) || 0);
 
-      const total = hadir + telat + izin + alpa;
+      const total = hadir + telat + izin + sakit + alpa;
       const box = document.getElementById('validationBox');
       const icon = document.getElementById('validationIcon');
       const text = document.getElementById('validationText');
@@ -928,7 +1010,9 @@
       document.getElementById('jmlHadir').value = 0;
       document.getElementById('jmlTelat').value = 0;
       document.getElementById('jmlIzin').value = 0;
+      document.getElementById('jmlSakit').value = 0;
       document.getElementById('jmlAlpa').value = 0;
+      document.getElementById('keterangan').value = '';
       updateValidationIndicator();
       updateSignaturePreview();
     }
@@ -963,7 +1047,9 @@
         hadir: parseInt(document.getElementById('jmlHadir').value, 10) || 0,
         telat: parseInt(document.getElementById('jmlTelat').value, 10) || 0,
         izin: parseInt(document.getElementById('jmlIzin').value, 10) || 0,
+        sakit: parseInt(document.getElementById('jmlSakit').value, 10) || 0,
         alpa: parseInt(document.getElementById('jmlAlpa').value, 10) || 0,
+        keterangan: document.getElementById('keterangan').value.trim() || null,
         signature: signature,
       };
 
@@ -1029,7 +1115,7 @@
       const tbody = document.getElementById('rekapTableBody');
       tbody.innerHTML = `
         <tr>
-          <td colspan="9" class="px-4 py-10 text-center text-slate-400 text-sm">Memuat data presensi…</td>
+          <td colspan="12" class="px-4 py-10 text-center text-slate-400 text-sm">Memuat data presensi…</td>
         </tr>
       `;
       let allRecords;
@@ -1038,7 +1124,7 @@
       } catch (err) {
         tbody.innerHTML = `
           <tr>
-            <td colspan="9" class="px-4 py-10 text-center text-rose-500 text-sm">
+            <td colspan="12" class="px-4 py-10 text-center text-rose-500 text-sm">
               Gagal memuat data: ${escapeHtml(err.message || 'kesalahan tak diketahui')}
             </td>
           </tr>
@@ -1052,11 +1138,12 @@
         ? allRecords
         : allRecords.filter((r) => String(r.session_id) === filterVal);
 
-      let sumHadir = 0, sumTelat = 0, sumIzin = 0, sumAlpa = 0;
+      let sumHadir = 0, sumTelat = 0, sumIzin = 0, sumSakit = 0, sumAlpa = 0;
       filtered.forEach((r) => {
         sumHadir += r.hadir;
         sumTelat += r.telat;
         sumIzin += r.izin;
+        sumSakit += r.sakit || 0;
         sumAlpa += r.alpa;
       });
 
@@ -1064,12 +1151,13 @@
       document.getElementById('statHadir').textContent = sumHadir;
       document.getElementById('statTelat').textContent = sumTelat;
       document.getElementById('statIzin').textContent = sumIzin;
+      document.getElementById('statSakit').textContent = sumSakit;
       document.getElementById('statAlpa').textContent = sumAlpa;
 
       if (filtered.length === 0) {
         tbody.innerHTML = `
           <tr>
-            <td colspan="9" class="px-4 py-10 text-center text-slate-400 text-sm">
+            <td colspan="12" class="px-4 py-10 text-center text-slate-400 text-sm">
               Belum ada data presensi yang tercatat${filterVal !== 'all' ? ' pada sesi ini' : ''}.
             </td>
           </tr>
@@ -1088,10 +1176,84 @@
           <td class="px-4 py-3 text-center font-bold text-teal">${r.hadir}</td>
           <td class="px-4 py-3 text-center font-bold text-amber-600">${r.telat}</td>
           <td class="px-4 py-3 text-center font-bold text-sky-600">${r.izin}</td>
+          <td class="px-4 py-3 text-center font-bold text-violet-600">${r.sakit || 0}</td>
           <td class="px-4 py-3 text-center font-bold text-rose-600">${r.alpa}</td>
+          <td class="px-4 py-3 text-xs text-slate-600 max-w-[220px] whitespace-pre-line">${escapeHtml(r.keterangan || '—')}</td>
           <td class="px-4 py-3 font-sig text-lg text-navy whitespace-nowrap">${escapeHtml(r.signature)}</td>
+          <td class="px-4 py-3 text-center whitespace-nowrap">
+            <button
+              onclick="deleteRecord('${r.id}')"
+              title="Hapus baris ini"
+              class="px-2.5 py-1.5 rounded-lg border border-rose-200 text-rose-600 text-xs font-semibold hover:bg-rose-50 transition"
+            >
+              Hapus
+            </button>
+          </td>
         </tr>
       `).join('');
+    }
+
+    // Hapus satu baris (admin; didukung policy admin_delete)
+    let pendingDeleteId = null;
+    function deleteRecord(id) {
+      if (!isAdmin()) {
+        showToast('Hanya admin yang bisa menghapus data.', 'error');
+        return;
+      }
+      pendingDeleteId = id;
+      document.getElementById('deleteOneModal').classList.remove('hidden');
+    }
+    function closeDeleteOneModal() {
+      pendingDeleteId = null;
+      document.getElementById('deleteOneModal').classList.add('hidden');
+    }
+    async function confirmDeleteOne() {
+      const id = pendingDeleteId;
+      if (!id) return;
+      const btn = document.getElementById('confirmDeleteOneBtn');
+      btn.disabled = true;
+      btn.textContent = 'Menghapus…';
+      const { error } = await sb.from('presensi').delete().eq('id', id);
+      btn.disabled = false;
+      btn.textContent = 'Ya, Hapus';
+      closeDeleteOneModal();
+      if (error) {
+        showToast('Gagal menghapus: ' + (error.message || 'coba lagi.'), 'error');
+        return;
+      }
+      showToast('Baris presensi dihapus.', 'success');
+      renderRekap();
+    }
+
+    // Hapus semua data (admin)
+    function openDeleteAllModal() {
+      if (!isAdmin()) {
+        showToast('Hanya admin yang bisa menghapus data.', 'error');
+        return;
+      }
+      document.getElementById('deleteAllModal').classList.remove('hidden');
+    }
+    function closeDeleteAllModal() {
+      document.getElementById('deleteAllModal').classList.add('hidden');
+    }
+    async function confirmDeleteAll() {
+      const btn = document.getElementById('confirmDeleteAllBtn');
+      btn.disabled = true;
+      btn.textContent = 'Menghapus…';
+      // Supabase menolak delete tanpa filter: pakai filter created_at >= 1970
+      const { error } = await sb
+        .from('presensi')
+        .delete()
+        .gte('created_at', '1970-01-01T00:00:00Z');
+      btn.disabled = false;
+      btn.textContent = 'Ya, Hapus Semua';
+      closeDeleteAllModal();
+      if (error) {
+        showToast('Gagal menghapus: ' + (error.message || 'coba lagi.'), 'error');
+        return;
+      }
+      showToast('Semua data presensi telah dihapus.', 'success');
+      renderRekap();
     }
 
     let rekapCache = [];
@@ -1120,7 +1282,7 @@
         return;
       }
 
-      const headers = ['Waktu Input', 'Sesi', 'Nama Materi', 'Nama SK/SM', 'Target Peserta', 'Hadir', 'Telat', 'Izin', 'Tanpa Keterangan', 'Signature Pengisi'];
+      const headers = ['Waktu Input', 'Sesi', 'Nama Materi', 'Nama SK/SM', 'Target Peserta', 'Hadir', 'Telat', 'Izin', 'Sakit', 'Tanpa Keterangan', 'Keterangan', 'Signature Pengisi'];
       const rows = records.map((r) => [
         `"${formatTimestamp(r.created_at)}"`,
         `"${r.session_code}"`,
@@ -1130,7 +1292,9 @@
         r.hadir,
         r.telat,
         r.izin,
+        r.sakit || 0,
         r.alpa,
+        `"${String(r.keterangan || '').replace(/"/g, '""')}"`,
         `"${String(r.signature).replace(/"/g, '""')}"`,
       ]);
 

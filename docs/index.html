@@ -242,18 +242,32 @@
               <span class="text-xs text-slate-500">Pastikan total sesuai dengan Target Peserta</span>
             </div>
 
-            <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
-              <!-- Hadir -->
+            <div class="grid grid-cols-2 lg:grid-cols-6 gap-3 sm:gap-4">
+              <!-- Hadir Bersama -->
               <div class="bg-teal/5 border border-teal/20 rounded-xl p-3">
-                <label for="jmlHadir" class="block text-xs font-bold text-teal uppercase tracking-wide mb-1.5">Hadir</label>
+                <label for="jmlHadirBersama" class="block text-xs font-bold text-teal uppercase tracking-wide mb-1.5">Hadir Bersama</label>
                 <input
                   type="number"
-                  id="jmlHadir"
+                  id="jmlHadirBersama"
                   min="0"
                   required
                   value="0"
                   oninput="updateValidationIndicator()"
                   class="w-full px-3 py-2 rounded-lg border border-teal/30 bg-white text-base font-bold text-navy focus:outline-none focus:ring-2 focus:ring-teal disabled:bg-slate-100 disabled:text-slate-400"
+                />
+              </div>
+
+              <!-- Hadir Mandiri -->
+              <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3">
+                <label for="jmlHadirMandiri" class="block text-xs font-bold text-emerald-700 uppercase tracking-wide mb-1.5">Hadir Mandiri</label>
+                <input
+                  type="number"
+                  id="jmlHadirMandiri"
+                  min="0"
+                  required
+                  value="0"
+                  oninput="updateValidationIndicator()"
+                  class="w-full px-3 py-2 rounded-lg border border-emerald-300 bg-white text-base font-bold text-navy focus:outline-none focus:ring-2 focus:ring-teal disabled:bg-slate-100 disabled:text-slate-400"
                 />
               </div>
 
@@ -446,7 +460,7 @@
     <!-- ================= VIEW 3: REKAP PRESENSI ================= -->
     <section id="view-rekap" class="hidden space-y-6">
       <!-- Ringkasan Statistik -->
-      <div class="grid grid-cols-2 md:grid-cols-6 gap-3 sm:gap-4">
+      <div class="grid grid-cols-2 md:grid-cols-8 gap-3 sm:gap-4">
         <div class="bg-white rounded-2xl p-4 border border-slate-200 card-shadow col-span-2 md:col-span-1">
           <div class="text-xs font-semibold text-slate-500 uppercase">Laporan Masuk</div>
           <div id="statLaporan" class="text-2xl sm:text-3xl font-extrabold text-navy mt-1">0</div>
@@ -455,6 +469,16 @@
         <div class="bg-white rounded-2xl p-4 border border-teal/25 card-shadow">
           <div class="text-xs font-bold text-teal uppercase">Total Hadir</div>
           <div id="statHadir" class="text-2xl sm:text-3xl font-extrabold text-teal mt-1">0</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">Bersama + Mandiri</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-teal/25 card-shadow">
+          <div class="text-xs font-bold text-teal uppercase">Hadir Bersama</div>
+          <div id="statHadirBersama" class="text-2xl sm:text-3xl font-extrabold text-teal mt-1">0</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">Peserta</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-emerald-200 card-shadow">
+          <div class="text-xs font-bold text-emerald-700 uppercase">Hadir Mandiri</div>
+          <div id="statHadirMandiri" class="text-2xl sm:text-3xl font-extrabold text-emerald-700 mt-1">0</div>
           <div class="text-[11px] text-slate-400 mt-0.5">Peserta</div>
         </div>
         <div class="bg-white rounded-2xl p-4 border border-amber-200 card-shadow">
@@ -530,7 +554,8 @@
                 <th class="px-4 py-3 font-bold">Sesi</th>
                 <th class="px-4 py-3 font-bold">Nama SK/SM</th>
                 <th class="px-4 py-3 font-bold text-center">Target</th>
-                <th class="px-4 py-3 font-bold text-center text-teal">Hadir</th>
+                <th class="px-4 py-3 font-bold text-center text-teal">Hadir Bersama</th>
+                <th class="px-4 py-3 font-bold text-center text-emerald-700">Hadir Mandiri</th>
                 <th class="px-4 py-3 font-bold text-center text-amber-600">Telat</th>
                 <th class="px-4 py-3 font-bold text-center text-sky-600">Izin</th>
                 <th class="px-4 py-3 font-bold text-center text-violet-600">Sakit</th>
@@ -944,13 +969,14 @@
       const open = isSessionOpen(session);
 
       const target = Math.max(0, parseInt(document.getElementById('targetPeserta').value, 10) || 0);
-      const hadir = Math.max(0, parseInt(document.getElementById('jmlHadir').value, 10) || 0);
+      const hadirBersama = Math.max(0, parseInt(document.getElementById('jmlHadirBersama').value, 10) || 0);
+      const hadirMandiri = Math.max(0, parseInt(document.getElementById('jmlHadirMandiri').value, 10) || 0);
       const telat = Math.max(0, parseInt(document.getElementById('jmlTelat').value, 10) || 0);
       const izin = Math.max(0, parseInt(document.getElementById('jmlIzin').value, 10) || 0);
       const sakit = Math.max(0, parseInt(document.getElementById('jmlSakit').value, 10) || 0);
       const alpa = Math.max(0, parseInt(document.getElementById('jmlAlpa').value, 10) || 0);
 
-      const total = hadir + telat + izin + sakit + alpa;
+      const total = hadirBersama + hadirMandiri + telat + izin + sakit + alpa;
       const box = document.getElementById('validationBox');
       const icon = document.getElementById('validationIcon');
       const text = document.getElementById('validationText');
@@ -1007,7 +1033,8 @@
     function resetFormFields() {
       document.getElementById('presensiForm').reset();
       document.getElementById('targetPeserta').value = 0;
-      document.getElementById('jmlHadir').value = 0;
+      document.getElementById('jmlHadirBersama').value = 0;
+      document.getElementById('jmlHadirMandiri').value = 0;
       document.getElementById('jmlTelat').value = 0;
       document.getElementById('jmlIzin').value = 0;
       document.getElementById('jmlSakit').value = 0;
@@ -1044,7 +1071,8 @@
         session_title: session.title,
         nama_lembaga: lembaga,
         target: parseInt(document.getElementById('targetPeserta').value, 10) || 0,
-        hadir: parseInt(document.getElementById('jmlHadir').value, 10) || 0,
+        hadir_bersama: parseInt(document.getElementById('jmlHadirBersama').value, 10) || 0,
+        hadir_mandiri: parseInt(document.getElementById('jmlHadirMandiri').value, 10) || 0,
         telat: parseInt(document.getElementById('jmlTelat').value, 10) || 0,
         izin: parseInt(document.getElementById('jmlIzin').value, 10) || 0,
         sakit: parseInt(document.getElementById('jmlSakit').value, 10) || 0,
@@ -1115,7 +1143,7 @@
       const tbody = document.getElementById('rekapTableBody');
       tbody.innerHTML = `
         <tr>
-          <td colspan="12" class="px-4 py-10 text-center text-slate-400 text-sm">Memuat data presensi…</td>
+          <td colspan="13" class="px-4 py-10 text-center text-slate-400 text-sm">Memuat data presensi…</td>
         </tr>
       `;
       let allRecords;
@@ -1124,7 +1152,7 @@
       } catch (err) {
         tbody.innerHTML = `
           <tr>
-            <td colspan="12" class="px-4 py-10 text-center text-rose-500 text-sm">
+            <td colspan="13" class="px-4 py-10 text-center text-rose-500 text-sm">
               Gagal memuat data: ${escapeHtml(err.message || 'kesalahan tak diketahui')}
             </td>
           </tr>
@@ -1138,9 +1166,10 @@
         ? allRecords
         : allRecords.filter((r) => String(r.session_id) === filterVal);
 
-      let sumHadir = 0, sumTelat = 0, sumIzin = 0, sumSakit = 0, sumAlpa = 0;
+      let sumHadirBersama = 0, sumHadirMandiri = 0, sumTelat = 0, sumIzin = 0, sumSakit = 0, sumAlpa = 0;
       filtered.forEach((r) => {
-        sumHadir += r.hadir;
+        sumHadirBersama += r.hadir_bersama || 0;
+        sumHadirMandiri += r.hadir_mandiri || 0;
         sumTelat += r.telat;
         sumIzin += r.izin;
         sumSakit += r.sakit || 0;
@@ -1148,7 +1177,9 @@
       });
 
       document.getElementById('statLaporan').textContent = filtered.length;
-      document.getElementById('statHadir').textContent = sumHadir;
+      document.getElementById('statHadir').textContent = sumHadirBersama + sumHadirMandiri;
+      document.getElementById('statHadirBersama').textContent = sumHadirBersama;
+      document.getElementById('statHadirMandiri').textContent = sumHadirMandiri;
       document.getElementById('statTelat').textContent = sumTelat;
       document.getElementById('statIzin').textContent = sumIzin;
       document.getElementById('statSakit').textContent = sumSakit;
@@ -1157,7 +1188,7 @@
       if (filtered.length === 0) {
         tbody.innerHTML = `
           <tr>
-            <td colspan="12" class="px-4 py-10 text-center text-slate-400 text-sm">
+            <td colspan="13" class="px-4 py-10 text-center text-slate-400 text-sm">
               Belum ada data presensi yang tercatat${filterVal !== 'all' ? ' pada sesi ini' : ''}.
             </td>
           </tr>
@@ -1173,7 +1204,8 @@
           </td>
           <td class="px-4 py-3 font-semibold text-navy">${escapeHtml(r.nama_lembaga)}</td>
           <td class="px-4 py-3 text-center font-semibold">${r.target}</td>
-          <td class="px-4 py-3 text-center font-bold text-teal">${r.hadir}</td>
+          <td class="px-4 py-3 text-center font-bold text-teal">${r.hadir_bersama || 0}</td>
+          <td class="px-4 py-3 text-center font-bold text-emerald-700">${r.hadir_mandiri || 0}</td>
           <td class="px-4 py-3 text-center font-bold text-amber-600">${r.telat}</td>
           <td class="px-4 py-3 text-center font-bold text-sky-600">${r.izin}</td>
           <td class="px-4 py-3 text-center font-bold text-violet-600">${r.sakit || 0}</td>
@@ -1282,14 +1314,15 @@
         return;
       }
 
-      const headers = ['Waktu Input', 'Sesi', 'Nama Materi', 'Nama SK/SM', 'Target Peserta', 'Hadir', 'Telat', 'Izin', 'Sakit', 'Tanpa Keterangan', 'Keterangan', 'Signature Pengisi'];
+      const headers = ['Waktu Input', 'Sesi', 'Nama Materi', 'Nama SK/SM', 'Target Peserta', 'Hadir Bersama', 'Hadir Mandiri', 'Telat', 'Izin', 'Sakit', 'Tanpa Keterangan', 'Keterangan', 'Signature Pengisi'];
       const rows = records.map((r) => [
         `"${formatTimestamp(r.created_at)}"`,
         `"${r.session_code}"`,
         `"${String(r.session_title).replace(/"/g, '""')}"`,
         `"${String(r.nama_lembaga).replace(/"/g, '""')}"`,
         r.target,
-        r.hadir,
+        r.hadir_bersama || 0,
+        r.hadir_mandiri || 0,
         r.telat,
         r.izin,
         r.sakit || 0,

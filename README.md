@@ -15,7 +15,7 @@ Laptop admin       ──tarik──►   node rekap.mjs  →  data/presensi.jso
 ```
 
 - Halaman publik di-host di **GitHub Pages** (folder `docs/`).
-- Data disimpan di **Supabase** (Postgres). Anon key hanya boleh INSERT; SELECT hanya untuk user login (admin).
+- Data disimpan di **Supabase** (Postgres). `anon` hanya boleh INSERT; SELECT & DELETE hanya untuk user login (admin).
 - `rekap.mjs` menarik semua data ke folder lokal memakai `service_role` key dari `.env.local`.
 
 ## Struktur
@@ -66,9 +66,14 @@ Catatan: menghapus di server tidak menghapus salinan lokal di `data/`. Hapus man
 |---|---|---|
 | Nama SK/SM | ya | |
 | Target Peserta | ya | |
-| Hadir / Telat / Izin / Sakit / Tanpa Keterangan | ya | total harus sama dengan Target (peringatan bila beda) |
+| Hadir Bersama / Hadir Mandiri / Telat / Izin / Sakit / Tanpa Keterangan | ya | total keenamnya harus sama dengan Target (peringatan bila beda) |
 | Keterangan Tambahan | tidak | teks bebas, maks 500 karakter |
 | Tanda Tangan / Nama Lengkap Pengisi | ya | |
+
+Hadir dipisah dua: **Hadir Bersama** (mengikuti sesi) dan **Hadir Mandiri**.
+Di tabel `public.presensi` keduanya jadi kolom `hadir_bersama` dan `hadir_mandiri`
+(data lama yang sebelumnya di kolom `hadir` dianggap hadir bersama).
+Di tab Rekap: kartu **Total Hadir** = Bersama + Mandiri, plus kartu terpisah untuk masing-masing.
 
 ## Mengubah / deploy ulang
 
@@ -82,6 +87,7 @@ git add -A && git commit -m "update" && git push
 ## Keamanan
 
 - `SUPABASE_ANON_KEY` di `docs/index.html` memang publik; RLS membatasi anon hanya INSERT.
+- Policy RLS tabel `presensi`: `insert_for_all` (INSERT, anon + authenticated), `admin_read` (SELECT, authenticated), `admin_delete` (DELETE, authenticated).
 - `SUPABASE_SERVICE_KEY` di `.env.local` **rahasia** — jangan pernah commit/dibagikan.
 - Halaman rekap bisa dibuka secara UI oleh siapa pun (akan muncul panel login),
   tapi data hanya keluar dari Supabase setelah login admin berhasil.

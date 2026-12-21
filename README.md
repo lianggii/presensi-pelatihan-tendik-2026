@@ -2,7 +2,7 @@
 
 Aplikasi presensi online (satu halaman) untuk Pelatihan Tenaga Pendidik 21–22 Desember 2026.
 - **Pengisi (publik)**: membuka halaman, pilih sesi yang terbuka, isi jumlah peserta + tanda tangan, kirim.
-- **Admin**: klik tab **Rekap Presensi** → login username/password → lihat tabel rekap, filter sesi, unduh CSV.
+- **Admin**: klik tab **Rekap Presensi** → login username/password → lihat tabel rekap, filter sesi, unduh CSV, hapus data (per baris / semua).
 
 URL publik: https://lianggii.github.io/presensi-pelatihan-tendik-2026/
 
@@ -48,6 +48,27 @@ node rekap.mjs --watch    # ulangi tiap 30 detik
 Hasil:
 - `data/presensi.jsonl` — append-only, satu baris JSON per laporan
 - `data/rekap.csv` — semua data terbaru, siap dibuka di Excel
+
+## Menghapus data
+
+Harus login admin di halaman (tab **Rekap Presensi**):
+
+- **Hapus** di tiap baris tabel → hapus satu laporan.
+- **Hapus Semua Data** di atas tabel → hapus seluruh laporan (ada konfirmasi).
+
+Keduanya memakai policy RLS `admin_delete` (role `authenticated`), jadi anon tidak bisa menghapus.
+
+Catatan: menghapus di server tidak menghapus salinan lokal di `data/`. Hapus manual bila perlu.
+
+## Isian form presensi
+
+| Kolom | Wajib | Keterangan |
+|---|---|---|
+| Nama SK/SM | ya | |
+| Target Peserta | ya | |
+| Hadir / Telat / Izin / Sakit / Tanpa Keterangan | ya | total harus sama dengan Target (peringatan bila beda) |
+| Keterangan Tambahan | tidak | teks bebas, maks 500 karakter |
+| Tanda Tangan / Nama Lengkap Pengisi | ya | |
 
 ## Mengubah / deploy ulang
 

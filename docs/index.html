@@ -506,21 +506,35 @@
       <!-- Kontrol Filter & Ekspor -->
       <div class="bg-white rounded-2xl border border-slate-200 card-shadow overflow-hidden">
         <div class="p-4 sm:p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div class="flex items-center gap-3">
-            <label for="filterSesi" class="text-sm font-semibold text-navy whitespace-nowrap">Filter Sesi:</label>
-            <select
-              id="filterSesi"
-              onchange="renderRekap()"
-              class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal"
-            >
-              <option value="all">Semua Sesi (1–6)</option>
-              <option value="1">Sesi 1 — Pembukaan & Standar Kompetensi</option>
-              <option value="2">Sesi 2 — Literasi & Numerasi</option>
-              <option value="3">Sesi 3 — Kemitraan Orang Tua & Manajemen ST</option>
-              <option value="4">Sesi 4 — Implementasi Pembelajaran Berbasis IT</option>
-              <option value="5">Sesi 5 — Belajar di Alam</option>
-              <option value="6">Sesi 6 — Deep Learning & Penutupan</option>
-            </select>
+          <div class="flex flex-wrap items-center gap-3">
+            <div class="flex items-center gap-2">
+              <label for="filterHari" class="text-sm font-semibold text-navy whitespace-nowrap">Filter Hari:</label>
+              <select
+                id="filterHari"
+                onchange="renderRekap()"
+                class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal"
+              >
+                <option value="all">Semua Hari</option>
+                <option value="1">Hari 1 — Senin, 21 Des 2026</option>
+                <option value="2">Hari 2 — Selasa, 22 Des 2026</option>
+              </select>
+            </div>
+            <div class="flex items-center gap-2">
+              <label for="filterSesi" class="text-sm font-semibold text-navy whitespace-nowrap">Filter Sesi:</label>
+              <select
+                id="filterSesi"
+                onchange="renderRekap()"
+                class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal"
+              >
+                <option value="all">Semua Sesi (1–6)</option>
+                <option value="1">Sesi 1 (Hari 1) — Pembukaan & Standar Kompetensi</option>
+                <option value="2">Sesi 2 (Hari 1) — Literasi & Numerasi</option>
+                <option value="3">Sesi 3 (Hari 1) — Kemitraan Orang Tua & Manajemen ST</option>
+                <option value="4">Sesi 4 (Hari 2) — Implementasi Pembelajaran Berbasis IT</option>
+                <option value="5">Sesi 5 (Hari 2) — Belajar di Alam</option>
+                <option value="6">Sesi 6 (Hari 2) — Deep Learning & Penutupan</option>
+              </select>
+            </div>
           </div>
           <div class="flex items-center gap-2">
             <button
@@ -551,6 +565,7 @@
             <thead class="bg-slate-50 text-navy text-xs uppercase tracking-wider border-b border-slate-200">
               <tr>
                 <th class="px-4 py-3 font-bold">Waktu Input</th>
+                <th class="px-4 py-3 font-bold">Hari Input</th>
                 <th class="px-4 py-3 font-bold">Sesi</th>
                 <th class="px-4 py-3 font-bold">Nama SK/SM</th>
                 <th class="px-4 py-3 font-bold text-center">Target</th>
@@ -1172,7 +1187,7 @@
       const tbody = document.getElementById('rekapTableBody');
       tbody.innerHTML = `
         <tr>
-          <td colspan="13" class="px-4 py-10 text-center text-slate-400 text-sm">Memuat data presensi…</td>
+          <td colspan="14" class="px-4 py-10 text-center text-slate-400 text-sm">Memuat data presensi…</td>
         </tr>
       `;
       let allRecords;
@@ -1181,7 +1196,7 @@
       } catch (err) {
         tbody.innerHTML = `
           <tr>
-            <td colspan="13" class="px-4 py-10 text-center text-rose-500 text-sm">
+            <td colspan="14" class="px-4 py-10 text-center text-rose-500 text-sm">
               Gagal memuat data: ${escapeHtml(err.message || 'kesalahan tak diketahui')}
             </td>
           </tr>
@@ -1191,9 +1206,12 @@
       rekapCache = allRecords;
 
       const filterVal = document.getElementById('filterSesi').value;
-      const filtered = filterVal === 'all'
-        ? allRecords
-        : allRecords.filter((r) => String(r.session_id) === filterVal);
+      const filterHari = document.getElementById('filterHari').value;
+      const filtered = allRecords.filter((r) => {
+        if (filterVal !== 'all' && String(r.session_id) !== filterVal) return false;
+        if (filterHari !== 'all' && String(hariInput(r.created_at)) !== filterHari) return false;
+        return true;
+      });
 
       let sumHadirBersama = 0, sumHadirMandiri = 0, sumTelat = 0, sumIzin = 0, sumSakit = 0, sumAlpa = 0;
       filtered.forEach((r) => {
@@ -1217,19 +1235,37 @@
       if (filtered.length === 0) {
         tbody.innerHTML = `
           <tr>
-            <td colspan="13" class="px-4 py-10 text-center text-slate-400 text-sm">
-              Belum ada data presensi yang tercatat${filterVal !== 'all' ? ' pada sesi ini' : ''}.
+            <td colspan="14" class="px-4 py-10 text-center text-slate-400 text-sm">
+              Belum ada data presensi yang tercatat${filterVal !== 'all' || filterHari !== 'all' ? ' untuk filter ini' : ''}.
             </td>
           </tr>
         `;
         return;
       }
 
-      tbody.innerHTML = filtered.map((r) => `
+      tbody.innerHTML = filtered.map((r) => {
+        const sesi = SESSIONS.find((s) => s.id === Number(r.session_id));
+        const hariSesi = sesi ? sesi.day : null;
+        const hInput = hariInput(r.created_at);
+        return `
         <tr class="hover:bg-slate-50 transition">
           <td class="px-4 py-3 text-xs text-slate-500 whitespace-nowrap">${escapeHtml(formatTimestamp(r.created_at))}</td>
+          <td class="px-4 py-3 text-xs whitespace-nowrap">
+            ${
+              hInput
+                ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                    hInput === 1 ? 'bg-sky-100 text-sky-700' : 'bg-amber-100 text-amber-800'
+                  }">Hari ${hInput}</span>`
+                : `<span class="text-slate-400">—</span>`
+            }
+          </td>
           <td class="px-4 py-3 whitespace-nowrap">
             <span class="px-2 py-0.5 rounded bg-navy text-white text-[11px] font-bold">${escapeHtml(r.session_code)}</span>
+            ${
+              hariSesi
+                ? `<span class="block text-[10px] font-semibold text-slate-500 mt-0.5" title="${escapeHtml(sesi.dayLabel)}">Hari ${hariSesi} • ${escapeHtml(sesi.dayLabel)}</span>`
+                : ''
+            }
           </td>
           <td class="px-4 py-3 font-semibold text-navy">${escapeHtml(r.nama_lembaga)}</td>
           <td class="px-4 py-3 text-center font-semibold">${r.target}</td>
@@ -1258,7 +1294,22 @@
             </button>
           </td>
         </tr>
-      `).join('');
+      `;
+      }).join('');
+    }
+
+    // Hari pengisian (berdasarkan tanggal input, WITA)
+    function hariInput(iso) {
+      try {
+        const d = new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'Asia/Makassar', year: 'numeric', month: '2-digit', day: '2-digit',
+        }).format(new Date(iso));
+        if (d === '2026-12-21') return 1;
+        if (d === '2026-12-22') return 2;
+        return null;
+      } catch (e) {
+        return null;
+      }
     }
 
     // Edit Nama SK/SM (admin; didukung policy admin_update)
@@ -1400,10 +1451,15 @@
         return;
       }
 
-      const headers = ['Waktu Input', 'Sesi', 'Nama Materi', 'Nama SK/SM', 'Target Peserta', 'Hadir Bersama', 'Hadir Mandiri', 'Telat', 'Izin', 'Sakit', 'Tanpa Keterangan', 'Keterangan', 'Signature Pengisi'];
-      const rows = records.map((r) => [
+      const headers = ['Waktu Input', 'Hari Input', 'Sesi', 'Hari Sesi', 'Nama Materi', 'Nama SK/SM', 'Target Peserta', 'Hadir Bersama', 'Hadir Mandiri', 'Telat', 'Izin', 'Sakit', 'Tanpa Keterangan', 'Keterangan', 'Signature Pengisi'];
+      const rows = records.map((r) => {
+        const sesi = SESSIONS.find((s) => s.id === Number(r.session_id));
+        const hIn = hariInput(r.created_at);
+        return [
         `"${formatTimestamp(r.created_at)}"`,
+        `"${hIn ? 'Hari ' + hIn : ''}"`,
         `"${r.session_code}"`,
+        `"${sesi ? 'Hari ' + sesi.day : ''}"`,
         `"${String(r.session_title).replace(/"/g, '""')}"`,
         `"${String(r.nama_lembaga).replace(/"/g, '""')}"`,
         r.target,
@@ -1415,7 +1471,8 @@
         r.alpa,
         `"${String(r.keterangan || '').replace(/"/g, '""')}"`,
         `"${String(r.signature).replace(/"/g, '""')}"`,
-      ]);
+      ];
+      });
 
       const csvContent = '\uFEFF' + [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });

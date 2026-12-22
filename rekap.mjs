@@ -83,6 +83,28 @@ function berubah(lama, baru) {
   return JSON.stringify(lama) !== JSON.stringify(baru);
 }
 
+// Hari sesi di rundown: sesi 1–3 di Hari 1 (21 Des), sesi 4–6 di Hari 2 (22 Des).
+function hariSesi(rec) {
+  const id = Number(rec.session_id);
+  if (id >= 1 && id <= 3) return 1;
+  if (id >= 4 && id <= 6) return 2;
+  return null;
+}
+
+// Hari pengisian berdasarkan created_at (WITA).
+function hariInput(iso) {
+  try {
+    const d = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Makassar', year: 'numeric', month: '2-digit', day: '2-digit',
+    }).format(new Date(iso));
+    if (d === '2026-12-21') return 1;
+    if (d === '2026-12-22') return 2;
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 function csvCell(v) {
   const s = v == null ? '' : String(v);
   return `"${s.replace(/"/g, '""')}"`;
@@ -114,18 +136,24 @@ async function tarik() {
 
   // Tulis CSV lengkap (semua data terbaru)
   const headers = [
-    'Waktu Input', 'Sesi', 'Nama Materi', 'Nama SK/SM', 'Target Peserta',
+    'Waktu Input', 'Hari Input', 'Sesi', 'Hari Sesi', 'Nama Materi', 'Nama SK/SM', 'Target Peserta',
     'Hadir Bersama', 'Hadir Mandiri', 'Telat', 'Izin', 'Sakit', 'Tanpa Keterangan', 'Keterangan', 'Signature Pengisi',
   ];
-  const csvRows = rows.map((r) => [
-    csvCell(formatWita(r.created_at)),
-    csvCell(r.session_code),
-    csvCell(r.session_title),
-    csvCell(r.nama_lembaga),
-    r.target, r.hadir_bersama || 0, r.hadir_mandiri || 0, r.telat, r.izin, r.sakit || 0, r.alpa,
-    csvCell(r.keterangan || ''),
-    csvCell(r.signature),
-  ].join(','));
+  const csvRows = rows.map((r) => {
+    const hIn = hariInput(r.created_at);
+    const hSesi = hariSesi(r);
+    return [
+      csvCell(formatWita(r.created_at)),
+      csvCell(hIn ? `Hari ${hIn}` : ''),
+      csvCell(r.session_code),
+      csvCell(hSesi ? `Hari ${hSesi}` : ''),
+      csvCell(r.session_title),
+      csvCell(r.nama_lembaga),
+      r.target, r.hadir_bersama || 0, r.hadir_mandiri || 0, r.telat, r.izin, r.sakit || 0, r.alpa,
+      csvCell(r.keterangan || ''),
+      csvCell(r.signature),
+    ].join(',');
+  });
   const csv = '\uFEFF' + [headers.join(','), ...csvRows].join('\n') + '\n';
   await writeFile(CSV_PATH, csv, 'utf8');
 
@@ -137,7 +165,8 @@ async function tarik() {
 
   const bySession = {};
   for (const r of rows) {
-    const k = r.session_code || `Sesi ${r.session_id}`;
+    const hIn = hariInput(r.created_at);
+    const k = `${r.session_code || `Sesi ${r.session_id}`} • input Hari ${hIn ?? '?'}`;
     bySession[k] = bySession[k] || { bersama: 0, mandiri: 0, telat: 0, izin: 0, sakit: 0, alpa: 0, laporan: 0 };
     bySession[k].bersama += r.hadir_bersama || 0;
     bySession[k].mandiri += r.hadir_mandiri || 0;

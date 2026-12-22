@@ -2,7 +2,7 @@
 
 Aplikasi presensi online (satu halaman) untuk Pelatihan Tenaga Pendidik 21–22 Desember 2026.
 - **Pengisi (publik)**: membuka halaman, pilih sesi yang terbuka, isi jumlah peserta + tanda tangan, kirim.
-- **Admin**: klik tab **Rekap Presensi** → login username/password → lihat tabel rekap, filter sesi, unduh CSV, edit nama SK/SM, hapus data (per baris / semua).
+- **Admin**: klik tab **Rekap Presensi** → login username/password → lihat tabel rekap, filter hari/sesi, unduh CSV, edit nama SK/SM, hapus data (per baris / semua).
 
 URL publik: https://lianggii.github.io/presensi-pelatihan-tendik-2026/
 
@@ -62,6 +62,19 @@ Ketiganya memakai policy RLS role `authenticated` (`admin_update`, `admin_delete
 Catatan: perubahan/hapus di server tidak mengubah salinan lokal di `data/`. Jalankan `node rekap.mjs` lagi —
 baris baru ditambahkan, dan baris yang diubah admin (mis. nama SK/SM diedit) ditambahkan ulang sebagai versi terbaru
 di `data/presensi.jsonl` (pakai baris terakhir per `id` bila membaca JSONL). `data/rekap.csv` selalu ditulis ulang lengkap.
+
+## Hari sesi & hari input di rekap
+
+Rundown punya 6 sesi dalam 2 hari: **Sesi 1–3 = Hari 1** (Senin, 21 Des 2026), **Sesi 4–6 = Hari 2** (Selasa, 22 Des 2026).
+
+Di tab Rekap:
+
+- Filter **Filter Hari** (Semua / Hari 1 / Hari 2) — berdasarkan tanggal input (`created_at`, WITA).
+- Kolom **Hari Input** — hari saat laporan dikirim (mis. "Hari 2" bila Sesi 1 diisi di hari ke-2).
+- Di kolom **Sesi** ada keterangan jadwal harinya: `SESI 1` + `Hari 1 • Senin, 21 Desember 2026`.
+- CSV/Supabase memuat kolom `Hari Input` dan `Hari Sesi`.
+
+Jadi dua laporan "SESI 1" tetap bisa dibedakan: yang diisi hari ke-1 dan yang diisi hari ke-2.
 
 ## Isian form presensi
 

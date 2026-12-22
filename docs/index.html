@@ -208,13 +208,14 @@
               <label for="namaLembaga" class="block text-sm font-semibold text-navy mb-1.5">
                 Nama SK / SM <span class="text-rose-500">*</span>
               </label>
-              <input
-                type="text"
+              <select
                 id="namaLembaga"
                 required
-                placeholder="Contoh: SK Makassar 01 / SM Gowa"
-                class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal focus:border-teal transition disabled:bg-slate-100 disabled:text-slate-400"
-              />
+                class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal focus:border-teal transition disabled:bg-slate-100 disabled:text-slate-400"
+              >
+                <!-- Opsi diisi JS dari LEMBAGA_TEMPLATE -->
+              </select>
+              <p class="text-[11px] text-slate-500 mt-1">Pilih dari daftar. Hubungi admin bila SK/SM belum ada.</p>
             </div>
 
             <div>
@@ -535,6 +536,16 @@
                 <option value="6">Sesi 6 (Hari 2) — Deep Learning & Penutupan</option>
               </select>
             </div>
+            <div class="flex items-center gap-2">
+              <label for="filterLembaga" class="text-sm font-semibold text-navy whitespace-nowrap">Filter SK/SM:</label>
+              <select
+                id="filterLembaga"
+                onchange="renderRekap()"
+                class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal max-w-[260px]"
+              >
+                <option value="all">Semua SK/SM</option>
+              </select>
+            </div>
           </div>
           <div class="flex items-center gap-2">
             <button
@@ -623,10 +634,13 @@
           <input
             type="text"
             id="editNamaInput"
+            list="lembagaDatalist"
             required
             maxlength="200"
             class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal focus:border-teal transition"
           />
+          <datalist id="lembagaDatalist"></datalist>
+          <p class="text-[11px] text-slate-500 mt-1">Pilih dari daftar agar nama seragam (boleh ketik nama baru bila belum ada).</p>
           <p id="editNamaError" class="text-xs text-rose-600 font-medium min-h-[16px] mt-1"></p>
         </div>
         <div class="flex justify-end gap-2 pt-1">
@@ -695,6 +709,16 @@
     const SUPABASE_URL = 'https://ybkjngpaibywywarhjla.supabase.co';
     const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlia2puZ3BhaWJ5d3l3YXJoamxhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4MjA1OTMsImV4cCI6MjExMzM5NjU5M30.ISXiu6fLgQNWWohq9RHeKsNUSO9fBGVGe6Y9hZePjSE';
     const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    // Daftar resmi Nama SK/SM — dipakai sebagai pilihan di form (cegah duplikasi ejaan).
+    // Tambah/ubah nama di sini lalu commit+push.
+    const LEMBAGA_TEMPLATE = [
+      'SK Tobaraka & SM Gorontalo',
+      'SM Wonua Barakati',
+      'SM Lagaligo',
+      'SK L. Lontara',
+      'SM Negeri Cinta',
+    ];
 
     // Konfigurasi 6 Sesi Sesuai Rundown
     const SESSIONS = [
@@ -987,7 +1011,7 @@
 
       const statusPill = document.getElementById('formStatusPill');
       const lockedBanner = document.getElementById('lockedBanner');
-      const formInputs = document.querySelectorAll('#presensiForm input, #presensiForm textarea');
+      const formInputs = document.querySelectorAll('#presensiForm input, #presensiForm textarea, #presensiForm select');
 
       if (open) {
         statusPill.textContent = 'Terbuka';
@@ -1074,6 +1098,14 @@
       btn.disabled = !(isOpen && sig.length > 0);
     }
 
+    function populateLembagaOptions() {
+      const sel = document.getElementById('namaLembaga');
+      sel.innerHTML = '<option value="">— Pilih SK/SM —</option>' +
+        LEMBAGA_TEMPLATE.map((n) => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+      const dl = document.getElementById('lembagaDatalist');
+      if (dl) dl.innerHTML = LEMBAGA_TEMPLATE.map((n) => `<option value="${escapeHtml(n)}"></option>`).join('');
+    }
+
     function resetFormFields() {
       document.getElementById('presensiForm').reset();
       document.getElementById('targetPeserta').value = 0;
@@ -1101,6 +1133,10 @@
       const signature = document.getElementById('signatureName').value.trim();
       if (!lembaga || !signature) {
         showToast('Nama SK/SM dan Signature wajib diisi.', 'error');
+        return;
+      }
+      if (!LEMBAGA_TEMPLATE.includes(lembaga)) {
+        showToast('Pilih Nama SK/SM dari daftar.', 'error');
         return;
       }
 
@@ -1207,9 +1243,12 @@
 
       const filterVal = document.getElementById('filterSesi').value;
       const filterHari = document.getElementById('filterHari').value;
+      populateFilterLembaga(allRecords);
+      const filterLembaga = document.getElementById('filterLembaga').value;
       const filtered = allRecords.filter((r) => {
         if (filterVal !== 'all' && String(r.session_id) !== filterVal) return false;
         if (filterHari !== 'all' && String(hariInput(r.created_at)) !== filterHari) return false;
+        if (filterLembaga !== 'all' && lembagaKey(r.nama_lembaga) !== filterLembaga) return false;
         return true;
       });
 
@@ -1236,7 +1275,7 @@
         tbody.innerHTML = `
           <tr>
             <td colspan="14" class="px-4 py-10 text-center text-slate-400 text-sm">
-              Belum ada data presensi yang tercatat${filterVal !== 'all' || filterHari !== 'all' ? ' untuk filter ini' : ''}.
+              Belum ada data presensi yang tercatat${filterVal !== 'all' || filterHari !== 'all' || filterLembaga !== 'all' ? ' untuk filter ini' : ''}.
             </td>
           </tr>
         `;
@@ -1296,6 +1335,35 @@
         </tr>
       `;
       }).join('');
+    }
+
+    // Kunci pembanding nama SK/SM: abaikan huruf besar/kecil & spasi ganda
+    function lembagaKey(name) {
+      return String(name || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    }
+
+    // Isi dropdown Filter SK/SM dari data + template
+    function populateFilterLembaga(records) {
+      const sel = document.getElementById('filterLembaga');
+      const prev = sel.value;
+      const countByKey = {};
+      const firstByKey = {};
+      for (const r of records) {
+        const k = lembagaKey(r.nama_lembaga);
+        countByKey[k] = (countByKey[k] || 0) + 1;
+        if (!firstByKey[k]) firstByKey[k] = r.nama_lembaga;
+      }
+      // Nama tampilan: pakai ejaan template bila ada, kalau tidak pakai ejaan terbanyak
+      const display = {};
+      for (const k of Object.keys(countByKey)) {
+        display[k] = LEMBAGA_TEMPLATE.find((t) => lembagaKey(t) === k) || firstByKey[k];
+      }
+      const keys = Object.keys(countByKey).sort((a, b) =>
+        display[a].localeCompare(display[b], 'id', { sensitivity: 'base' })
+      );
+      sel.innerHTML = '<option value="all">Semua SK/SM</option>' +
+        keys.map((k) => `<option value="${escapeHtml(k)}">${escapeHtml(display[k])} (${countByKey[k]})</option>`).join('');
+      sel.value = keys.includes(prev) ? prev : 'all';
     }
 
     // Hari pengisian (berdasarkan tanggal input, WITA)
@@ -1517,6 +1585,7 @@
         renderSessionCards();
       }, 1000);
 
+      populateLembagaOptions();
       renderSessionCards();
       renderSelectedSessionForm();
       renderRundown();

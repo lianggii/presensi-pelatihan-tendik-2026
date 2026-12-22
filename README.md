@@ -76,11 +76,34 @@ Di tab Rekap:
 
 Jadi dua laporan "SESI 1" tetap bisa dibedakan: yang diisi hari ke-1 dan yang diisi hari ke-2.
 
+## Filter & template Nama SK/SM
+
+Di tab Rekap ada **Filter SK/SM** (dropdown berisi semua SK/SM yang pernah melapor + jumlah laporannya).
+Filter ini menggabungkan perbedaan huruf besar/kecil dan spasi ganda — `SM lagaligo` dan `SM LAGALIGO`
+dianggap satu entitas yang sama, jadi tidak ada lagi data yang tercecer karena salah ketik.
+
+Nama SK/SM di form presensi **tidak lagi diketik bebas** — pengisi memilih dari dropdown.
+Daftar resminya ada di `docs/index.html`:
+
+```js
+const LEMBAGA_TEMPLATE = [
+  'SK Tobaraka & SM Gorontalo',
+  'SM Wonua Barakati',
+  'SM Lagaligo',
+  'SK L. Lontara',
+  'SM Negeri Cinta',
+];
+```
+
+Untuk menambah/mengganti nama: ubah array itu, lalu commit & push (`docs/index.html`).
+Modal **Edit** di tab Rekap memakai daftar yang sama sebagai saran (`datalist`), tapi admin masih bisa
+mengetik nama baru bila perlu.
+
 ## Isian form presensi
 
 | Kolom | Wajib | Keterangan |
 |---|---|---|
-| Nama SK/SM | ya | |
+| Nama SK/SM | ya | pilih dari daftar template (tidak bisa ketik bebas) |
 | Target Peserta | ya | |
 | Hadir Bersama / Hadir Mandiri / Telat / Izin / Sakit / Tanpa Keterangan | ya | total keenamnya harus sama dengan Target (peringatan bila beda) |
 | Keterangan Tambahan | tidak | teks bebas, maks 500 karakter |
